@@ -1965,7 +1965,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=11').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=12').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
@@ -2105,25 +2105,49 @@
         document.querySelectorAll('.mob-tab-btn').forEach(b => b.classList.toggle('active', b === activeBtn));
       };
 
-      if (mobHome) mobHome.addEventListener('click', () => { setActiveTab(mobHome); this.showDashboard(); });
-      if (mobTree) mobTree.addEventListener('click', () => {
-        setActiveTab(mobTree);
-        document.body.classList.toggle('mobile-sidebar-open');
+      const closeSidebarDrawer = () => {
+        document.body.classList.remove('mobile-sidebar-open');
+        if (mobTree) mobTree.classList.remove('active');
+      };
+
+      const btnCloseMobSidebar = document.getElementById('btnCloseSidebarMobile');
+      if (btnCloseMobSidebar) {
+        btnCloseMobSidebar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          closeSidebarDrawer();
+        });
+      }
+
+      if (mobHome) mobHome.addEventListener('click', () => {
+        closeSidebarDrawer();
+        setActiveTab(mobHome);
+        this.showDashboard();
+      });
+      if (mobTree) mobTree.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        // Close search dropdown & clear desktop-collapse so mobile drawer always slides out cleanly
+        if (typeof SearchService !== 'undefined' && SearchService.hideDropdown) {
+          SearchService.hideDropdown();
+        }
+        document.body.classList.remove('sidebar-collapsed');
+        const isNowOpen = document.body.classList.toggle('mobile-sidebar-open');
+        setActiveTab(isNowOpen ? mobTree : null);
       });
       if (mobSearch) mobSearch.addEventListener('click', () => {
+        closeSidebarDrawer();
         setActiveTab(mobSearch);
-        document.body.classList.remove('mobile-sidebar-open');
         const si = document.getElementById('searchInput');
         if (si) { si.focus(); si.select(); }
       });
       if (mobAi) mobAi.addEventListener('click', () => {
+        closeSidebarDrawer();
         setActiveTab(mobAi);
-        document.body.classList.remove('mobile-sidebar-open');
         AiAssistantService.openModal();
       });
       if (mobApp) mobApp.addEventListener('click', () => {
+        closeSidebarDrawer();
         setActiveTab(mobApp);
-        document.body.classList.remove('mobile-sidebar-open');
         openMobModal();
       });
     },
@@ -2166,13 +2190,23 @@
       const backdrop = document.getElementById('sidebarBackdrop');
       const toggleSidebar = () => {
         if (window.innerWidth <= 1024) {
-          document.body.classList.toggle('mobile-sidebar-open');
+          if (typeof SearchService !== 'undefined' && SearchService.hideDropdown) {
+            SearchService.hideDropdown();
+          }
+          document.body.classList.remove('sidebar-collapsed');
+          const isOpen = document.body.classList.toggle('mobile-sidebar-open');
+          const mobTreeBtn = document.getElementById('mobTabTree');
+          if (mobTreeBtn) mobTreeBtn.classList.toggle('active', isOpen);
         } else {
           document.body.classList.toggle('sidebar-collapsed');
         }
       };
       if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
-      if (backdrop) backdrop.addEventListener('click', () => document.body.classList.remove('mobile-sidebar-open'));
+      if (backdrop) backdrop.addEventListener('click', () => {
+        document.body.classList.remove('mobile-sidebar-open');
+        const mobTreeBtn = document.getElementById('mobTabTree');
+        if (mobTreeBtn) mobTreeBtn.classList.remove('active');
+      });
 
       // Home / Overview triggers (instant, zero reload!)
       const btnHome = document.getElementById('btnQuickHome');
@@ -2254,6 +2288,8 @@
     showDashboard() {
       Store.state.currentView = 'dashboard';
       document.body.classList.remove('mobile-sidebar-open');
+      const mobTreeBtn = document.getElementById('mobTabTree');
+      if (mobTreeBtn) mobTreeBtn.classList.remove('active');
       ContentController.renderDashboard();
     },
 
@@ -2272,6 +2308,8 @@
       ContentController.renderDetailView(cat, item, target, subId);
       TreeController.updateActiveClasses();
       document.body.classList.remove('mobile-sidebar-open');
+      const mobTreeBtn = document.getElementById('mobTabTree');
+      if (mobTreeBtn) mobTreeBtn.classList.remove('active');
     }
   };
 
