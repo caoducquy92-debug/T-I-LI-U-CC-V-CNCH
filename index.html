@@ -10,10 +10,10 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CC & CNCH">
   <meta name="mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
-  <link rel="icon" type="image/svg+xml" href="assets/images/cand_logo.svg?v=23">
+  <link rel="manifest" href="manifest.json?v=26">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png?v=26">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png?v=26">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icons/icon-512.png?v=26">
 
   <!-- FontAwesome 6 Free Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Application CSS -->
-  <link rel="stylesheet" href="css/style.css?v=25">
+  <link rel="stylesheet" href="css/style.css?v=26">
 </head>
 <body>
 
@@ -52,8 +52,8 @@
         <i class="fa-solid fa-bars"></i>
       </button>
       <div class="brand-clickable" id="brandHomeTrigger" title="Về màn hình Tổng quan">
-        <div class="brand-logo">
-          <i class="fa-solid fa-shield-halved"></i>
+        <div class="brand-logo brand-logo-custom">
+          <img src="assets/icons/app-logo.png?v=26" alt="Logo Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="brand-mascot-img">
         </div>
         <div class="brand-titles">
           <h1>TÀI LIỆU CC VÀ CNCH</h1>
@@ -173,7 +173,7 @@
 
   <!-- MOBILE PWA INSTALL NOTIFICATION BANNER (AUTO-SHOWN ON MOBILE BROWSERS) -->
   <div class="pwa-install-banner" id="pwaInstallBanner" style="display: none;" role="region" aria-label="Cài đặt ứng dụng vào màn hình chính">
-    <img src="assets/icons/icon-180.png" alt="CC & CNCH" class="pwa-banner-icon">
+    <img src="assets/icons/icon-180.png?v=26" alt="PC07 Đắk Lắk — CC & CNCH" class="pwa-banner-icon">
     <div class="pwa-banner-text">
       <strong>Cài đặt ứng dụng vào màn hình chính</strong>
       <span id="pwaBannerSub">Mở nhanh không cần mạng (Offline) • Miễn phí</span>
@@ -224,9 +224,9 @@
     <div class="mobile-sheet-card">
       <div class="player-header">
         <div style="display:flex;align-items:center;gap:11px;">
-          <img src="assets/icons/icon-180.png" alt="App Icon" style="width:40px;height:40px;border-radius:10px;border:1px solid var(--border-strong);">
+          <img src="assets/icons/icon-180.png?v=26" alt="Logo Ứng dụng PC07 Đắk Lắk" style="width:44px;height:44px;border-radius:11px;border:1px solid var(--border-strong);box-shadow:0 4px 12px rgba(0,0,0,0.35);">
           <div>
-            <div class="player-step-eyebrow">Ứng dụng Di động Miễn phí (iOS &amp; Android)</div>
+            <div class="player-step-eyebrow">Ứng dụng Di động Pro V7 (iOS &amp; Android)</div>
             <h3 class="player-title">Cài đặt &amp; Tùy chỉnh trên Điện thoại</h3>
           </div>
         </div>
@@ -254,6 +254,9 @@
             </button>
             <button class="btn-tactical btn-ai-launcher" id="btnShareTeam" type="button" style="flex:1;justify-content:center;">
               <i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội
+            </button>
+            <button class="btn-tactical" id="btnRefreshAppCache" type="button" style="width:100%;justify-content:center;">
+              <i class="fa-solid fa-arrows-rotate"></i> Cập nhật phiên bản &amp; dữ liệu mới nhất
             </button>
           </div>
         </div>
@@ -426,6 +429,6 @@
 
   <!-- Application Scripts -->
   <script src="js/data.js?v=22"></script>
-  <script src="js/app.js?v=25"></script>
+  <script src="js/app.js?v=26"></script>
 </body>
 </html>

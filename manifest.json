@@ -15,22 +15,28 @@
   "categories": ["education", "reference", "utilities"],
   "icons": [
     {
-      "src": "assets/icons/icon-180.png",
+      "src": "assets/icons/icon-180.png?v=26",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icons/icon-192.png",
+      "src": "assets/icons/icon-192.png?v=26",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "assets/icons/icon-512.png",
+      "src": "assets/icons/icon-512.png?v=26",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png?v=26",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -39,14 +45,14 @@
       "short_name": "Trợ lý AI",
       "description": "Hỏi đáp và trích xuất nhanh điều khoản kèm số trang gốc",
       "url": "./index.html#ai",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/icons/icon-192.png?v=26", "sizes": "192x192" }]
     },
     {
       "name": "Tổng quan 8 Chuyên mục",
       "short_name": "Tổng quan",
       "description": "Xem nhanh 8 chuyên mục nghiệp vụ và bài đã lưu",
       "url": "./index.html#home",
-      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/icons/icon-192.png?v=26", "sizes": "192x192" }]
     }
   ]
 }

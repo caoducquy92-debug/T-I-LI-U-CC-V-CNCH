@@ -8,21 +8,23 @@
  * - Images (assets/images/*.webp, *.svg, *.gif): Cache-First with strict HTTP 200 + image/* validation
  *   -> Never poisons cache with 404 HTML pages or fallback placeholders.
  */
-const APP_CACHE = 'pccc-cnch-core-v13';
-const MEDIA_CACHE = 'pccc-cnch-media-v13';
+const APP_CACHE = 'pccc-cnch-core-v14';
+const MEDIA_CACHE = 'pccc-cnch-media-v14';
 
 const CORE_ASSETS = [
   './',
   './index.html',
-  './css/style.css?v=25',
-  './js/app.js?v=25',
+  './css/style.css?v=26',
+  './js/app.js?v=26',
   './js/data.js?v=22',
-  './manifest.json',
+  './manifest.json?v=26',
   './assets/images/cand_logo.svg?v=23',
   './assets/images/pccc_placeholder.svg',
-  './assets/icons/icon-180.png',
-  './assets/icons/icon-192.png',
-  './assets/icons/icon-512.png'
+  './assets/icons/app-logo.png?v=26',
+  './assets/icons/icon-180.png?v=26',
+  './assets/icons/icon-192.png?v=26',
+  './assets/icons/icon-512.png?v=26',
+  './assets/icons/icon-maskable-512.png?v=26'
 ];
 
 self.addEventListener('install', (event) => {

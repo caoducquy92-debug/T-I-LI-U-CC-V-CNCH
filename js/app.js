@@ -1008,6 +1008,44 @@
           return;
         }
 
+        const dashTreeBtn = e.target.closest('#btnDashOpenTree');
+        if (dashTreeBtn) {
+          if (window.innerWidth <= 1024) {
+            document.body.classList.remove('sidebar-collapsed');
+            document.body.classList.add('mobile-sidebar-open');
+            const mobTreeBtn = document.getElementById('mobTabTree');
+            if (mobTreeBtn) mobTreeBtn.classList.add('active');
+          } else {
+            document.body.classList.remove('sidebar-collapsed');
+            const grid = document.querySelector('.dashboard-grid');
+            if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+          return;
+        }
+
+        const statAction = e.target.closest('[data-stat-action]');
+        if (statAction) {
+          const act = statAction.dataset.statAction;
+          if (act === 'cats') {
+            if (window.innerWidth <= 1024) {
+              document.body.classList.add('mobile-sidebar-open');
+              const mobTreeBtn = document.getElementById('mobTabTree');
+              if (mobTreeBtn) mobTreeBtn.classList.add('active');
+            } else {
+              const grid = document.querySelector('.dashboard-grid');
+              if (grid) grid.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          } else if (act === 'search') {
+            const si = document.getElementById('searchInput');
+            if (si) { si.focus(); si.select(); }
+          } else if (act === 'bookmarks') {
+            const bm = document.getElementById('dashBookmarksSection');
+            if (bm) bm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            else App.showToast('Chưa có mục đánh dấu — nhấn nút ★ trong bài học để lưu nhanh!');
+          }
+          return;
+        }
+
         // On-Page TOC jump
         const tocPill = e.target.closest('.toc-pill');
         if (tocPill) {
@@ -1082,25 +1120,78 @@
       if (!this.inner) return;
       const totalLessons = Store.flatNav.length;
       const bmkList = Array.from(Store.state.bookmarks).map(id => Store.getItem(id)).filter(Boolean);
+      const lastRecent = Store.state.recent.length ? Store.state.recent[0] : null;
+      const catAccents = {
+        cat_1: { accent: '#f59e0b', soft: 'rgba(245, 158, 11, 0.14)' },
+        cat_2: { accent: '#ef4444', soft: 'rgba(239, 68, 68, 0.14)' },
+        cat_3: { accent: '#10b981', soft: 'rgba(16, 185, 129, 0.14)' },
+        cat_4: { accent: '#f97316', soft: 'rgba(249, 115, 22, 0.14)' },
+        cat_5: { accent: '#06b6d4', soft: 'rgba(6, 182, 212, 0.14)' },
+        cat_6: { accent: '#f43f5e', soft: 'rgba(244, 63, 94, 0.14)' },
+        cat_7: { accent: '#38bdf8', soft: 'rgba(56, 189, 248, 0.14)' },
+        cat_8: { accent: '#eab308', soft: 'rgba(234, 179, 8, 0.14)' }
+      };
+
+      const quickTopics = [
+        { label: 'Thông tư 36/2025', icon: 'fa-solid fa-scale-balanced', cat: 'cat_1', item: 'tt36_ch1', sub: 'tt36_d1' },
+        { label: 'Thông tư 37/2025', icon: 'fa-solid fa-gavel', cat: 'cat_1', item: 'tt37_ch1', sub: 'tt37_d1' },
+        { label: '11 động tác thể lực', icon: 'fa-solid fa-dumbbell', cat: 'cat_3', item: 'tl_16', sub: '' },
+        { label: '12 nút dây CNCH', icon: 'fa-solid fa-link', cat: 'cat_2', item: 'kn_33', sub: '' },
+        { label: 'Sơ cấp cứu CPR', icon: 'fa-solid fa-kit-medical', cat: 'cat_2', item: 'kn_37', sub: '' },
+        { label: '57 Phương tiện PCCC', icon: 'fa-solid fa-truck-fast', cat: 'cat_8', item: 'f_eq_1', sub: 'eq_1_1' }
+      ];
 
       this.inner.innerHTML = `
-        <div class="content-container">
+        <div class="content-container content-fade-in">
           <div class="dashboard-hero">
-            <div>
-              <h2>Kho Tài Liệu Nghiệp Vụ Chữa Cháy &amp; CNCH</h2>
-              <p>Hệ thống tra cứu toàn văn 8 chuyên mục nghiệp vụ chuẩn hóa theo tài liệu Cục Cảnh sát PCCC &amp; CNCH — đầy đủ Thông tư 36 &amp; 37/2025/TT-BCA, Công văn 1974, 41 kỹ thuật cá nhân, 18 bài thể lực, 29 đội hình, 54 bài chiến thuật và 57 tài liệu phương tiện.</p>
+            <div class="dashboard-hero-main">
+              <div class="dashboard-hero-emblem-wrap">
+                <img src="assets/icons/app-logo.png?v=26" alt="Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="dashboard-hero-emblem">
+              </div>
+              <div class="dashboard-hero-copy">
+                <div class="dashboard-hero-eyebrow"><i class="fa-solid fa-shield-halved"></i> ĐỘI 3 • PHÒNG PC07 • CÔNG AN TỈNH ĐẮK LẮK</div>
+                <h2>Kho Tài Liệu Nghiệp Vụ Chữa Cháy &amp; CNCH</h2>
+                <p>Tra cứu toàn văn 8 chuyên mục chuẩn hóa Cục C07 — Thông tư 36 &amp; 37/2025/TT-BCA, Công văn 1974, 41 kỹ thuật cá nhân, 18 bài thể lực, 29 đội hình, 54 bài chiến thuật và 57 tài liệu phương tiện.</p>
+                <div class="dashboard-hero-actions">
+                  <button class="btn-tactical btn-ai-launcher" id="btnDashOpenAi" style="padding:10px 18px;font-size:13.5px;">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i> Hỏi Trợ Lý AI Ngay
+                  </button>
+                  <button class="btn-tactical btn-hero-tree" id="btnDashOpenTree" type="button">
+                    <i class="fa-solid fa-sitemap"></i> Mở Cây Thư Mục
+                  </button>
+                </div>
+              </div>
             </div>
-            <button class="btn-tactical btn-ai-launcher" id="btnDashOpenAi" style="padding:10px 18px;font-size:13.5px;">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Hỏi Trợ Lý AI Ngay
-            </button>
+            <div class="dashboard-quick-topics">
+              <span class="quick-topics-label"><i class="fa-solid fa-bolt"></i> Truy cập nhanh:</span>
+              <div class="quick-topics-list">
+                ${quickTopics.map(q => `
+                  <button type="button" class="quick-topic-pill" data-nav-cat="${q.cat}" data-nav-item="${q.item}" data-nav-sub="${q.sub}">
+                    <i class="${q.icon}"></i>
+                    <span>${q.label}</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
           </div>
 
+          ${lastRecent ? `
+            <div class="dashboard-resume-bar" data-nav-cat="${lastRecent.catId}" data-nav-item="${lastRecent.itemId}" data-nav-sub="${lastRecent.subId || ''}">
+              <div class="resume-bar-icon"><i class="fa-solid fa-book-open-reader"></i></div>
+              <div class="resume-bar-body">
+                <span class="resume-bar-eyebrow">Tiếp tục đọc bài gần nhất</span>
+                <strong class="resume-bar-title">${Utils.escapeHtml(lastRecent.title)}</strong>
+              </div>
+              <span class="resume-bar-cta">Mở ngay <i class="fa-solid fa-arrow-right"></i></span>
+            </div>
+          ` : ''}
+
           <div class="dashboard-stats-row">
-            <div class="stat-tile">
+            <div class="stat-tile stat-tile-interactive" data-stat-action="cats" title="Xem 8 chuyên mục lớn">
               <div class="stat-tile-icon" style="background:rgba(239,68,68,0.14);color:#ef4444;"><i class="fa-solid fa-layer-group"></i></div>
               <div><div class="stat-tile-val">${Store.database.length}</div><div class="stat-tile-lbl">Chuyên mục lớn</div></div>
             </div>
-            <div class="stat-tile">
+            <div class="stat-tile stat-tile-interactive" data-stat-action="search" title="Tìm nhanh điều khoản & bài học">
               <div class="stat-tile-icon" style="background:rgba(245,158,11,0.14);color:#f59e0b;"><i class="fa-solid fa-book-open"></i></div>
               <div><div class="stat-tile-val">${totalLessons}</div><div class="stat-tile-lbl">Điều khoản &amp; Bài học</div></div>
             </div>
@@ -1108,7 +1199,7 @@
               <div class="stat-tile-icon" style="background:rgba(56,189,248,0.14);color:#38bdf8;"><i class="fa-solid fa-images"></i></div>
               <div><div class="stat-tile-val">${Store.totalPhotos.toLocaleString('vi-VN')}</div><div class="stat-tile-lbl">Hình ảnh minh họa</div></div>
             </div>
-            <div class="stat-tile">
+            <div class="stat-tile stat-tile-interactive" data-stat-action="bookmarks" title="Xem các mục đã đánh dấu">
               <div class="stat-tile-icon" style="background:rgba(16,185,129,0.14);color:#10b981;"><i class="fa-solid fa-star"></i></div>
               <div><div class="stat-tile-val">${bmkList.length}</div><div class="stat-tile-lbl">Mục đã đánh dấu</div></div>
             </div>
@@ -1121,14 +1212,16 @@
             ${Store.database.map(cat => {
               const subTotal = cat.items.reduce((s, it) => s + (it.subItems ? it.subItems.length : 0), 0);
               const labelCount = subTotal > 0 ? `${cat.items.length} nhóm • ${subTotal} mục` : `${cat.items.length} bài học`;
+              const theme = catAccents[cat.id] || { accent: '#ef4444', soft: 'rgba(239,68,68,0.14)' };
               return `
-                <div class="dashboard-cat-card" data-cat-id="${cat.id}">
+                <div class="dashboard-cat-card" data-cat-id="${cat.id}" style="--cat-accent:${theme.accent};--cat-accent-soft:${theme.soft};">
                   <div class="dash-card-top">
                     <div class="dash-card-icon"><i class="${cat.icon || 'fa-solid fa-folder'}"></i></div>
                     <span class="dash-card-count">${labelCount}</span>
                   </div>
                   <div class="dash-card-title">${Utils.escapeHtml(cat.title)}</div>
                   <div class="dash-card-desc">${Utils.escapeHtml(cat.description || '')}</div>
+                  <div class="dash-card-foot"><span>Khám phá chuyên mục</span><i class="fa-solid fa-arrow-right-long"></i></div>
                 </div>
               `;
             }).join('')}
@@ -1148,7 +1241,7 @@
           ` : ''}
 
           ${bmkList.length ? `
-            <div class="detail-section-title"><i class="fa-solid fa-star" style="color:#fbbf24;"></i> Mục đã đánh dấu (${bmkList.length})</div>
+            <div class="detail-section-title" id="dashBookmarksSection"><i class="fa-solid fa-star" style="color:#fbbf24;"></i> Mục đã đánh dấu (${bmkList.length})</div>
             <div class="ai-sources-grid">
               ${bmkList.map(it => `
                 <div class="ai-source-card" data-nav-cat="${it.catId}" data-nav-item="${it.id}" data-nav-sub="">
@@ -1183,7 +1276,7 @@
       const { prev, next } = Store.getPrevNext(cat.id, parentItem.id, subId);
 
       this.inner.innerHTML = `
-        <div class="content-container">
+        <div class="content-container content-fade-in">
           <!-- Clickable Breadcrumbs -->
           <div class="detail-breadcrumbs">
             <span class="crumb-link" data-go-home="1"><i class="fa-solid fa-house"></i> Tổng quan</span>
@@ -1965,7 +2058,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=13').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=14').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
@@ -2092,6 +2185,49 @@
             setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội'; }, 2200);
           }
         });
+      }
+
+      // One-tap Refresh App Cache & Data (for officers updating on mobile)
+      const btnRefreshCache = document.getElementById('btnRefreshAppCache');
+      if (btnRefreshCache) {
+        btnRefreshCache.addEventListener('click', async () => {
+          btnRefreshCache.disabled = true;
+          btnRefreshCache.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tải phiên bản mới nhất...';
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(r => r.update().catch(() => {})));
+            }
+          } catch (e) {}
+          location.reload();
+        });
+      }
+
+      // Native-feel swipe-left gesture on mobile folder drawer to close smoothly
+      const sidebarEl = document.getElementById('sidebarPanel');
+      if (sidebarEl) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        sidebarEl.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+        sidebarEl.addEventListener('touchend', (e) => {
+          if (!document.body.classList.contains('mobile-sidebar-open') || !e.changedTouches.length) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
+          if (dx < -65 && dy < 60) {
+            document.body.classList.remove('mobile-sidebar-open');
+            const mobTreeBtn = document.getElementById('mobTabTree');
+            if (mobTreeBtn) mobTreeBtn.classList.remove('active');
+          }
+        }, { passive: true });
       }
 
       // 4. iOS-Style Mobile Bottom Tab Bar wiring
