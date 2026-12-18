@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="50%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <g opacity="0.08" stroke="#94a3b8" stroke-width="1">
+    <line x1="0" y1="60" x2="640" y2="60"/><line x1="0" y1="120" x2="640" y2="120"/>
+    <line x1="0" y1="180" x2="640" y2="180"/><line x1="0" y1="240" x2="640" y2="240"/>
+    <line x1="0" y1="300" x2="640" y2="300"/>
+    <line x1="128" y1="0" x2="128" y2="360"/><line x1="256" y1="0" x2="256" y2="360"/>
+    <line x1="384" y1="0" x2="384" y2="360"/><line x1="512" y1="0" x2="512" y2="360"/>
+  </g>
+  <circle cx="320" cy="145" r="54" fill="url(#shield)" opacity="0.18"/>
+  <path d="M320 96 L360 112 V148 C360 175 342 195 320 205 C298 195 280 175 280 148 V112 Z" fill="url(#shield)" stroke="url(#gold)" stroke-width="2.5"/>
+  <path d="M320 124 C328 136 336 144 336 156 C336 165 329 172 320 172 C311 172 304 165 304 156 C304 148 309 142 313 136 C313 142 316 145 319 146 C318 138 320 130 320 124 Z" fill="#fef08a"/>
+  <text x="320" y="246" text-anchor="middle" fill="#f8fafc" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="800" letter-spacing="1.2">TÀI LIỆU CHỮA CHÁY &amp; CNCH</text>
+  <text x="320" y="272" text-anchor="middle" fill="#fbbf24" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="600" letter-spacing="0.8">ĐỘI 3 - PHÒNG PC07 - CÔNG AN TỈNH ĐẮK LẮK</text>
+</svg>

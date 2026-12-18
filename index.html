@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TÀI LIỆU CC VÀ CNCH - Đội 3 - Phòng PC07 - CAT Đắk Lắk</title>
+  <meta name="description" content="Ứng dụng tra cứu tài liệu Chữa cháy và Cứu nạn, cứu hộ - Đội 3 - Phòng PC07 - Công an tỉnh Đắk Lắk.">
+  <link rel="icon" type="image/svg+xml" href="assets/images/cand_logo.svg">
+
+  <!-- FontAwesome 6 Free Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Application CSS -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- TOP UNIT IDENTITY BAR -->
+  <div class="top-unit-banner">
+    <div class="unit-banner-content">
+      <div class="unit-left-group">
+        <img src="assets/images/cand_logo.svg" alt="Logo CAND" class="cand-emblem-img">
+        <div class="unit-text-container">
+          <span class="unit-super-title">BỘ CÔNG AN • CÔNG AN TỈNH ĐẮK LẮK</span>
+          <span class="unit-main-title">ĐỘI 3 - PHÒNG CẢNH SÁT PCCC &amp; CNCH (PC07)</span>
+        </div>
+      </div>
+      <div class="unit-right-status">
+        <span class="status-live-dot"></span>
+        <span class="status-live-text">KHO TRI THỨC NGHIỆP VỤ CHUẨN HÓA</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMMAND HEADER BAR -->
+  <header class="header-bar">
+    <div class="brand-section">
+      <button class="btn-icon-ghost" id="btnToggleSidebar" title="Ẩn / Hiện thanh thư mục (Phím B)" aria-label="Ẩn hiện thanh thư mục">
+        <i class="fa-solid fa-bars"></i>
+      </button>
+      <div class="brand-clickable" id="brandHomeTrigger" title="Về màn hình Tổng quan">
+        <div class="brand-logo">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div class="brand-titles">
+          <h1>TÀI LIỆU CC VÀ CNCH</h1>
+          <p>Ứng dụng tra cứu tài liệu CC và CNCH</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Central Instant Search with Live Dropdown (keeps sidebar tree 100% intact) -->
+    <div class="search-container">
+      <div class="search-input-wrapper">
+        <i class="fa-solid fa-magnifying-glass search-icon"></i>
+        <input type="text" id="searchInput" class="search-input" placeholder="Tìm nhanh điều khoản, kỹ thuật, đội hình, phương tiện..." autocomplete="off">
+        <button class="btn-search-clear" id="btnClearSearch" type="button" title="Xóa từ khóa" style="display: none;">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <span class="search-shortcut-badge" id="searchShortcutBadge">Ctrl + K</span>
+      </div>
+
+      <!-- Live Search Results Dropdown directly below search bar -->
+      <div class="search-live-dropdown" id="searchLiveDropdown" style="display: none;" role="listbox">
+        <div class="search-dropdown-header">
+          <div class="dropdown-header-left">
+            <i class="fa-solid fa-bolt" style="color: var(--cand-gold);"></i>
+            <span id="searchResultCount">0 kết quả phù hợp</span>
+          </div>
+          <button class="btn-dropdown-ai-ask" id="btnDropdownAiAsk" type="button">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Tổng hợp bằng Trợ lý AI
+          </button>
+        </div>
+        <div class="search-dropdown-body" id="searchDropdownBody"></div>
+        <div class="search-dropdown-footer">
+          <span><kbd>↑</kbd><kbd>↓</kbd> Di chuyển • <kbd>Enter</kbd> Mở mục / Hỏi AI • <kbd>Esc</kbd> Đóng</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Streamlined Header Actions -->
+    <div class="header-actions">
+      <button class="btn-tactical btn-ai-launcher" id="btnOpenAiModal" title="Mở Trợ lý AI Tra cứu & Tổng hợp Tài liệu (Ctrl + K)">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Trợ lý AI</span>
+      </button>
+      <button class="btn-tactical" id="btnQuickHome" title="Màn hình Tổng quan 8 Chuyên mục">
+        <i class="fa-solid fa-house"></i> <span class="hide-md">Tổng quan</span>
+      </button>
+      <div class="header-utility-group">
+        <button class="btn-icon-ghost" id="btnFontDec" title="Thu nhỏ cỡ chữ">A-</button>
+        <button class="btn-icon-ghost" id="btnFontInc" title="Phóng to cỡ chữ">A+</button>
+        <button class="btn-icon-ghost" id="btnThemeToggle" title="Chuyển chế độ Sáng / Tối">
+          <i class="fa-solid fa-sun" id="themeToggleIcon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN DUAL-PANE WORKSPACE -->
+  <main class="app-container">
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- LEFT SIDEBAR: MULTI-TIER TREE VIEW -->
+    <aside class="sidebar-panel" id="sidebarPanel">
+      <div class="sidebar-header">
+        <h2><i class="fa-solid fa-sitemap"></i> Cây Thư Mục Nghiệp Vụ</h2>
+        <div class="sidebar-header-tools">
+          <button class="btn-tree-mini" id="btnExpandAll" title="Mở rộng toàn bộ danh mục">
+            <i class="fa-solid fa-angles-down"></i>
+          </button>
+          <button class="btn-tree-mini" id="btnCollapseAll" title="Thu gọn danh mục">
+            <i class="fa-solid fa-angles-up"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Category Filter Chips -->
+      <div class="sidebar-filter-chips" id="sidebarFilterChips">
+        <!-- Rendered dynamically with accurate live counts -->
+      </div>
+
+      <!-- Tree Items Container (Untouched while typing in top search box) -->
+      <div class="tree-container" id="treeContainer"></div>
+    </aside>
+
+    <!-- RIGHT CONTENT PANEL -->
+    <section class="content-panel" id="contentPanel">
+      <div class="reading-progress-track">
+        <div class="reading-progress-bar" id="readingProgressBar"></div>
+      </div>
+      <div id="contentInner"></div>
+      <button class="btn-back-to-top" id="btnBackToTop" title="Cuộn lên đầu trang" aria-label="Cuộn lên đầu trang">
+        <i class="fa-solid fa-arrow-up"></i>
+      </button>
+    </section>
+  </main>
+
+  <!-- FOOTER BAR -->
+  <footer class="app-footer-bar">
+    <div class="footer-left-copyright">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Bản quyền của <strong>Quý Cao - Đội 3 - PC07 Đắk Lắk</strong></span>
+    </div>
+    <div class="footer-right-tags" id="footerStats">
+      <span class="footer-badge"><i class="fa-solid fa-circle-check"></i> 8 Chuyên mục • Đối chiếu 100% tài liệu gốc</span>
+    </div>
+  </footer>
+
+  <!-- 1. INTERACTIVE IMAGE LIGHTBOX MODAL (ZOOM, PAN, ROTATE, PREV/NEXT GALLERY) -->
+  <div class="modal-overlay" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Trình xem ảnh phóng to">
+    <div class="lightbox-modal-container">
+      <div class="lightbox-toolbar">
+        <div class="lightbox-tool-group">
+          <span class="lightbox-counter" id="lightboxCounter">1 / 1</span>
+          <span class="lightbox-zoom-badge" id="lightboxZoomLevel">100%</span>
+          <button class="lightbox-btn" id="btnZoomIn" title="Phóng to (+)"><i class="fa-solid fa-magnifying-glass-plus"></i></button>
+          <button class="lightbox-btn" id="btnZoomOut" title="Thu nhỏ (-)"><i class="fa-solid fa-magnifying-glass-minus"></i></button>
+          <button class="lightbox-btn" id="btnZoomReset" title="Vừa khung (0)"><i class="fa-solid fa-compress"></i></button>
+          <button class="lightbox-btn" id="btnRotate" title="Xoay 90° (R)"><i class="fa-solid fa-rotate-right"></i></button>
+          <button class="lightbox-btn" id="btnDownloadImg" title="Tải ảnh về máy"><i class="fa-solid fa-download"></i></button>
+        </div>
+        <button class="modal-close-btn" id="lightboxClose" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="lightbox-viewport" id="lightboxViewport">
+        <button class="lightbox-nav-btn lightbox-prev" id="lightboxPrev" title="Ảnh trước (←)"><i class="fa-solid fa-chevron-left"></i></button>
+        <img src="" alt="Hình ảnh nghiệp vụ" id="lightboxImg" class="lightbox-image">
+        <button class="lightbox-nav-btn lightbox-next" id="lightboxNext" title="Ảnh tiếp theo (→)"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+      <div class="lightbox-caption-bar">
+        <div class="lightbox-caption" id="lightboxCaption"></div>
+        <div class="lightbox-hint"><i class="fa-solid fa-computer-mouse"></i> Cuộn để phóng to • Kéo để di chuyển • Nhấp đúp 200% • Phím ← / → chuyển ảnh</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. STEP-BY-STEP TRAINING PLAYER MODAL -->
+  <div class="modal-overlay" id="playerModal" role="dialog" aria-modal="true" aria-label="Trình chiếu quy trình thao tác">
+    <div class="player-modal-card">
+      <div class="player-header">
+        <div>
+          <div class="player-step-eyebrow" id="playerStepNum">Bước 1 / 3</div>
+          <h3 class="player-title" id="playerTitle">Trình chiếu quy trình thao tác</h3>
+        </div>
+        <button class="modal-close-btn" id="playerClose" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="player-progress-bar-wrap">
+        <div class="player-progress-fill" id="playerProgressFill"></div>
+      </div>
+      <div class="player-body">
+        <h4 class="player-step-title" id="playerStepTitle"></h4>
+        <div class="player-step-desc" id="playerStepDesc"></div>
+        <div class="player-step-media" id="playerStepMedia">
+          <img src="" id="playerStepImg" alt="Minh họa bước thao tác" style="display: none;">
+        </div>
+      </div>
+      <div class="player-footer">
+        <button class="btn-tactical" id="playerPrevBtn"><i class="fa-solid fa-arrow-left"></i> Bước trước</button>
+        <span class="player-hint">Phím ← / → để chuyển bước</span>
+        <button class="btn-tactical btn-primary" id="playerNextBtn">Bước tiếp theo <i class="fa-solid fa-arrow-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. NOTEBOOKLM-STYLE AI KNOWLEDGE ASSISTANT MODAL -->
+  <div class="modal-overlay" id="aiAssistantModal" role="dialog" aria-modal="true" aria-label="Trợ Lý AI Tra Cứu Tài Liệu Nghiệp Vụ">
+    <div class="ai-modal-card">
+      <div class="ai-modal-header">
+        <div class="ai-header-left">
+          <div class="ai-avatar-icon">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+          </div>
+          <div>
+            <div class="ai-badge-label"><i class="fa-solid fa-bolt"></i> PCCC &amp; CNCH AI Copilot</div>
+            <h3 class="ai-modal-title">Trợ Lý AI Tra Cứu &amp; Tổng Hợp Tài Liệu Nghiệp Vụ</h3>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="aiModalClose" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="ai-modal-body">
+        <!-- Quick Prompt Chips -->
+        <div class="ai-quick-prompts-bar">
+          <span class="ai-prompt-label"><i class="fa-solid fa-lightbulb"></i> Gợi ý nhanh:</span>
+          <div class="ai-chips-scroll">
+            <button class="ai-prompt-chip" data-prompt="Định mức trang bị phương tiện theo Thông tư 36">Định mức trang bị TT36</button>
+            <button class="ai-prompt-chip" data-prompt="Trực chỉ huy và tiếp nhận tin 114 theo Thông tư 37">Trực chỉ huy TT37</button>
+            <button class="ai-prompt-chip" data-prompt="Tiêu chí đánh giá và thang điểm kiểm tra thể lực Công văn 1974">Thang điểm CV 1974</button>
+            <button class="ai-prompt-chip" data-prompt="Kỹ thuật băng bó vết thương và cầm máu khẩn cấp">Sơ cấp cứu &amp; cầm máu</button>
+            <button class="ai-prompt-chip" data-prompt="Bài tập thể lực 11 động tác toàn diện">11 động tác thể lực</button>
+            <button class="ai-prompt-chip" data-prompt="Đội hình 1 lăng A phát triển lăng B">Đội hình 1 lăng A - B</button>
+            <button class="ai-prompt-chip" data-prompt="Chiến thuật chữa cháy cơ sở y tế bệnh viện và nhà cao tầng">Chiến thuật CC nhà cao tầng</button>
+            <button class="ai-prompt-chip" data-prompt="Chiến thuật CNCH sự cố tai nạn trên cao và dưới sâu">CNCH trên cao / dưới sâu</button>
+            <button class="ai-prompt-chip" data-prompt="Banh cắt thủy lực Lukas hướng dẫn sử dụng bảo dưỡng">Banh cắt Lukas</button>
+          </div>
+        </div>
+
+        <!-- Query Box -->
+        <div class="ai-input-box-wrapper">
+          <textarea id="aiQueryInput" class="ai-query-textarea" rows="2" placeholder="Nhập câu hỏi hoặc từ khóa cần trích xuất toàn văn kèm số trang chính xác... (Enter để tra cứu)"></textarea>
+          <div class="ai-input-controls">
+            <button class="btn-ai-tool" id="btnAiVoice" title="Nhập bằng giọng nói"><i class="fa-solid fa-microphone"></i></button>
+            <button class="btn-ai-tool" id="btnAiClear" title="Xóa nội dung"><i class="fa-solid fa-trash-can"></i></button>
+            <button class="btn-tactical btn-ai-submit" id="btnAiSubmit">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> <span>Truy xuất &amp; Tổng hợp</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Synthesis Output -->
+        <div class="ai-synthesis-area" id="aiSynthesisArea">
+          <div class="ai-welcome-state" id="aiWelcomeState">
+            <div class="ai-welcome-graphic">
+              <i class="fa-solid fa-brain"></i>
+            </div>
+            <h4>Tra cứu thông minh toàn bộ kho tài liệu CC &amp; CNCH</h4>
+            <p>Hệ thống tự động tìm kiếm xuyên suốt <strong>8 Chuyên mục</strong> (Thông tư 36 &amp; 37, Công văn 1974, 41 Kỹ thuật cá nhân, 18 Bài thể lực, 14 Đội hình CC, 15 Đội hình CNCH, 36 Bài chiến thuật CC, 18 Bài chiến thuật CNCH và 57 Tài liệu Phương tiện) — trả về đầy đủ nội dung liên quan, trích đoạn khớp từ khóa và <strong>vị trí số trang chính xác</strong> của tài liệu gốc.</p>
+          </div>
+
+          <div class="ai-loading-state" id="aiLoadingState" style="display: none;">
+            <div class="ai-spinner"></div>
+            <div class="ai-loading-title">Đang quét toàn văn cơ sở tri thức nghiệp vụ...</div>
+            <div class="ai-loading-sub">Đối chiếu điều khoản, quy trình, bảng biểu và định vị số trang gốc...</div>
+          </div>
+
+          <div class="ai-answer-card" id="aiAnswerCard" style="display: none;">
+            <div class="ai-answer-header">
+              <div class="ai-answer-title-group">
+                <i class="fa-solid fa-file-signature ai-answer-icon"></i>
+                <div>
+                  <span class="ai-answer-badge">TỔNG HỢP TRI THỨC &amp; TRÍCH DẪN SỐ TRANG CHÍNH XÁC</span>
+                  <h4 id="aiAnswerTopicTitle" class="ai-answer-topic-title">Nội dung tổng hợp</h4>
+                </div>
+              </div>
+              <div class="ai-answer-tools">
+                <button class="btn-ai-action" id="btnAiCopy" title="Sao chép toàn bộ kết quả"><i class="fa-solid fa-copy"></i> Sao chép</button>
+                <button class="btn-ai-action" id="btnAiSpeak" title="Đọc to (Text-to-Speech)"><i class="fa-solid fa-volume-high"></i> Đọc to</button>
+                <button class="btn-ai-action" id="btnAiExport" title="Xuất ghi chú (.txt)"><i class="fa-solid fa-file-arrow-down"></i> Xuất .txt</button>
+              </div>
+            </div>
+
+            <div class="ai-answer-body" id="aiAnswerBody"></div>
+
+            <div class="ai-sources-section">
+              <div class="ai-sources-title"><i class="fa-solid fa-book-bookmark"></i> Mở nhanh bài học / tài liệu nguồn:</div>
+              <div class="ai-sources-grid" id="aiSourcesGrid"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

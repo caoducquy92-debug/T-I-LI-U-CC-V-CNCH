@@ -1,0 +1,31 @@
+# Raw Word/Excel source archives (large files >100MB, kept locally outside Git)
+QUẢN LÝ NGHIỆP VỤ/
+TAILIEUCCVACNCH/
+TAILIEUCCVACNCH.html
+standalone.html
+
+# Other local projects & scratch folders in workspace
+HỌC TIẾNG Ê ĐÊ/
+TRA CỨU HUẤN LUYỆN ĐỊNH KỲ/
+Fonts/
+scratch/
+ede_translator_app.html
+css/ede_style.css
+js/ede_database.js
+js/ede_engine.js
+WinOcrHelper.cs
+scratch_*.txt
+tt37_raw_articles_text.txt
+
+# Local builder, packaging, OCR, and audit scripts
+*.py
+*.ps1
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini
