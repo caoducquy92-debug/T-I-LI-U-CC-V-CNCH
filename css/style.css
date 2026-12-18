@@ -2646,6 +2646,132 @@ body.light-theme .dashboard-hero {
 }
 
 /* ==========================================================================
+   MOBILE BOTTOM NAVIGATION BAR & INSTALL SHEET (iOS / ANDROID APP FEEL)
+   ========================================================================== */
+.mobile-bottom-nav {
+  display: none;
+}
+
+.mobile-sheet-card {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  background: var(--bg-sidebar);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: aiZoom 0.2s var(--ease);
+}
+
+.mobile-sheet-body {
+  padding: 16px 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mobile-quick-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mobile-action-banner {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-left: 4px solid var(--accent-green);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.install-guide-box {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 12px 15px;
+  font-size: 13px;
+  color: var(--text-body);
+  line-height: 1.6;
+}
+
+.install-guide-box h4 {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--cand-gold);
+  margin-bottom: 7px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.install-guide-box ol {
+  margin-left: 18px;
+}
+
+.install-guide-box li {
+  margin-bottom: 5px;
+}
+
+/* Safe-Area Insets for iPhone Notch / Dynamic Island / Home Indicator */
+.top-unit-banner {
+  padding-top: env(safe-area-inset-top, 0px);
+  height: calc(var(--top-banner-height) + env(safe-area-inset-top, 0px));
+}
+
+@media (max-width: 768px) {
+  .app-footer-bar { display: none; }
+
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border-color);
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+    z-index: 170;
+    flex-shrink: 0;
+  }
+  body.light-theme .mobile-bottom-nav {
+    background: rgba(255, 255, 255, 0.95);
+  }
+
+  .mob-tab-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 2px;
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: color var(--t-fast), background var(--t-fast);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .mob-tab-btn i { font-size: 17px; }
+  .mob-tab-btn.active, .mob-tab-btn:active { color: var(--primary-red); }
+  .mob-tab-btn.mob-tab-ai i { color: var(--cand-gold); }
+
+  .sidebar-panel {
+    bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .btn-back-to-top {
+    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    right: 16px;
+  }
+}
+
+/* ==========================================================================
    PRINT OPTIMIZATION (CLEAN A4 DOCUMENT)
    ========================================================================== */
 @media print {

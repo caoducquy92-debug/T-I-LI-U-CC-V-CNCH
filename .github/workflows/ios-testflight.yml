@@ -1,0 +1,135 @@
+name: Build iOS App (.ipa) & Upload to TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload_testflight:
+        description: 'Tự động đẩy lên Apple TestFlight? (Yêu cầu đã cấu hình Apple Secrets)'
+        required: true
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+      bundle_id:
+        description: 'Apple Bundle ID (mặc định vn.daklak.pc07.tailieupccc)'
+        required: false
+        default: 'vn.daklak.pc07.tailieupccc'
+
+jobs:
+  build-ios:
+    name: Build iOS Offline App on Free macOS Runner
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync latest web app into iOS bundle (www/)
+        run: |
+          rm -rf ios-testflight/www
+          mkdir -p ios-testflight/www/css ios-testflight/www/js
+          cp index.html manifest.json ios-testflight/www/
+          cp css/style.css ios-testflight/www/css/
+          cp js/app.js js/data.js ios-testflight/www/js/
+          cp -R assets ios-testflight/www/assets
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        working-directory: ios-testflight
+        run: |
+          if [ -n "${{ inputs.bundle_id }}" ]; then
+            sed -i '' "s/vn.daklak.pc07.tailieupccc/${{ inputs.bundle_id }}/g" project.yml
+          fi
+          xcodegen generate
+
+      - name: Build Unsigned .ipa (100% Free — AltStore / SideStore / Sideloadly)
+        if: ${{ inputs.upload_testflight != 'true' }}
+        working-directory: ios-testflight
+        run: |
+          xcodebuild \
+            -project TaiLieuPCCC.xcodeproj \
+            -scheme TaiLieuPCCC \
+            -configuration Release \
+            -sdk iphoneos \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CONFIGURATION_BUILD_DIR="$PWD/build_out" \
+            build
+          mkdir -p Payload
+          cp -R build_out/TaiLieuPCCC.app Payload/
+          zip -qr TaiLieuPCCC-iOS-Offline.ipa Payload
+          ls -lh TaiLieuPCCC-iOS-Offline.ipa
+
+      - name: Upload .ipa Artifact to GitHub Actions
+        if: ${{ inputs.upload_testflight != 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: TaiLieuPCCC-iOS-IPA
+          path: ios-testflight/TaiLieuPCCC-iOS-Offline.ipa
+          retention-days: 30
+
+      - name: Sign, Archive & Upload to Apple TestFlight
+        if: ${{ inputs.upload_testflight == 'true' }}
+        working-directory: ios-testflight
+        env:
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+          PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          APP_STORE_CONNECT_API_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_CONNECT_API_KEY_BASE64: ${{ secrets.ASC_API_KEY_P8_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+
+          echo -n "$BUILD_CERTIFICATE_BASE64" | base64 --decode -o $RUNNER_TEMP/cert.p12
+          security import $RUNNER_TEMP/cert.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo -n "$PROVISIONING_PROFILE_BASE64" | base64 --decode -o ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
+
+          xcodebuild archive \
+            -project TaiLieuPCCC.xcodeproj \
+            -scheme TaiLieuPCCC \
+            -configuration Release \
+            -archivePath "$PWD/TaiLieuPCCC.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}"
+
+          cat <<EOF > ExportOptions.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>app-store-connect</string>
+            <key>teamID</key>
+            <string>${APPLE_TEAM_ID}</string>
+            <key>uploadSymbols</key>
+            <true/>
+          </dict>
+          </plist>
+          EOF
+
+          xcodebuild -exportArchive \
+            -archivePath "$PWD/TaiLieuPCCC.xcarchive" \
+            -exportOptionsPlist ExportOptions.plist \
+            -exportPath "$PWD/export"
+
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo -n "$APP_STORE_CONNECT_API_KEY_BASE64" | base64 --decode -o ~/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_API_KEY_ID}.p8
+
+          xcrun altool --upload-app \
+            -f "$PWD/export/TaiLieuPCCC.ipa" \
+            -t ios \
+            --apiKey "$APP_STORE_CONNECT_API_KEY_ID" \
+            --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"

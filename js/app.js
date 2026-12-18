@@ -508,6 +508,33 @@
           if (this.zoomState.zoom > 1.1) this.resetZoom();
           else this.setZoom(2.0);
         });
+
+        // Mobile Touch Swipe Left/Right & Double-Tap in Lightbox
+        let touchStartX = 0;
+        let touchStartY = 0;
+        let lastTapTime = 0;
+        D.lightboxViewport.addEventListener('touchstart', (e) => {
+          if (e.touches.length === 1) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+          }
+        }, { passive: true });
+
+        D.lightboxViewport.addEventListener('touchend', (e) => {
+          if (e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (this.zoomState.zoom <= 1.05 && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            this.stepGallery(dx < 0 ? 1 : -1);
+            return;
+          }
+          const now = Date.now();
+          if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && (now - lastTapTime) < 300) {
+            if (this.zoomState.zoom > 1.1) this.resetZoom();
+            else this.setZoom(2.0);
+          }
+          lastTapTime = now;
+        }, { passive: true });
       }
 
       if (D.playerClose) D.playerClose.addEventListener('click', () => this.closePlayer());
@@ -1867,7 +1894,15 @@
       SearchController.init();
 
       this.bindUiControls();
+      this.initMobileAndPwa();
       this.updateFooterStats();
+
+      // Support PWA homescreen shortcuts (#ai / #home)
+      const hash = window.location.hash;
+      if (hash === '#home') {
+        this.showDashboard();
+        return;
+      }
 
       // Open last viewed item or default TT36 Điều 1
       let restored = false;
@@ -1881,6 +1916,113 @@
       if (!restored) {
         this.selectItem(CONFIG.DEFAULT_CAT_ID, CONFIG.DEFAULT_ITEM_ID, CONFIG.DEFAULT_SUBITEM_ID);
       }
+
+      if (hash === '#ai') {
+        setTimeout(() => AiAssistantService.openModal(), 200);
+      }
+    },
+
+    initMobileAndPwa() {
+      // 1. Register Offline Service Worker cleanly on http/https (skip silently on file://)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        navigator.serviceWorker.register('./sw.js').then(() => {
+          const st = document.getElementById('offlineStatusText');
+          if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
+        }).catch(() => {});
+      }
+
+      // 2. Capture native Android/Chrome Install Prompt
+      let deferredPrompt = null;
+      const btnInstall = document.getElementById('btnPwaInstall');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (btnInstall) btnInstall.style.display = 'inline-flex';
+      });
+      if (btnInstall) {
+        btnInstall.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          btnInstall.style.display = 'none';
+        });
+      }
+
+      // 3. Mobile Install & Quick Settings Sheet
+      const mobModal = document.getElementById('mobileAppModal');
+      const openMobModal = () => { if (mobModal) mobModal.classList.add('active'); };
+      const closeMobModal = () => { if (mobModal) mobModal.classList.remove('active'); };
+
+      const btnOpenHeader = document.getElementById('btnOpenMobileModal');
+      const btnCloseMob = document.getElementById('mobileModalClose');
+      if (btnOpenHeader) btnOpenHeader.addEventListener('click', openMobModal);
+      if (btnCloseMob) btnCloseMob.addEventListener('click', closeMobModal);
+      if (mobModal) {
+        mobModal.addEventListener('click', (e) => { if (e.target === mobModal) closeMobModal(); });
+      }
+
+      // Mobile sheet quick display controls
+      const mobTheme = document.getElementById('mobBtnTheme');
+      const mobDec = document.getElementById('mobBtnFontDec');
+      const mobInc = document.getElementById('mobBtnFontInc');
+      if (mobTheme) mobTheme.addEventListener('click', () => document.getElementById('btnThemeToggle')?.click());
+      if (mobDec) mobDec.addEventListener('click', () => document.getElementById('btnFontDec')?.click());
+      if (mobInc) mobInc.addEventListener('click', () => document.getElementById('btnFontInc')?.click());
+
+      // One-tap Share with Team (native iOS/Android Share Sheet or clipboard fallback)
+      const btnShare = document.getElementById('btnShareTeam');
+      if (btnShare) {
+        btnShare.addEventListener('click', async () => {
+          const shareUrl = location.protocol.startsWith('http') ? location.href.split('#')[0] : 'https://classy-klepon-4c6bda.netlify.app/';
+          const shareData = {
+            title: 'TÀI LIỆU CC VÀ CNCH — Đội 3 PC07 Đắk Lắk',
+            text: 'Ứng dụng tra cứu tài liệu Chữa cháy & CNCH (8 chuyên mục + Trợ lý AI, chạy Offline trên điện thoại):',
+            url: shareUrl
+          };
+          if (navigator.share) {
+            try { await navigator.share(shareData); return; } catch (e) {}
+          }
+          if (navigator.clipboard) {
+            await navigator.clipboard.writeText(shareUrl);
+            btnShare.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép link gửi nhóm!';
+            setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội'; }, 2200);
+          }
+        });
+      }
+
+      // 4. iOS-Style Mobile Bottom Tab Bar wiring
+      const mobHome = document.getElementById('mobTabHome');
+      const mobTree = document.getElementById('mobTabTree');
+      const mobSearch = document.getElementById('mobTabSearch');
+      const mobAi = document.getElementById('mobTabAi');
+      const mobApp = document.getElementById('mobTabApp');
+
+      const setActiveTab = (activeBtn) => {
+        document.querySelectorAll('.mob-tab-btn').forEach(b => b.classList.toggle('active', b === activeBtn));
+      };
+
+      if (mobHome) mobHome.addEventListener('click', () => { setActiveTab(mobHome); this.showDashboard(); });
+      if (mobTree) mobTree.addEventListener('click', () => {
+        setActiveTab(mobTree);
+        document.body.classList.toggle('mobile-sidebar-open');
+      });
+      if (mobSearch) mobSearch.addEventListener('click', () => {
+        setActiveTab(mobSearch);
+        document.body.classList.remove('mobile-sidebar-open');
+        const si = document.getElementById('searchInput');
+        if (si) { si.focus(); si.select(); }
+      });
+      if (mobAi) mobAi.addEventListener('click', () => {
+        setActiveTab(mobAi);
+        document.body.classList.remove('mobile-sidebar-open');
+        AiAssistantService.openModal();
+      });
+      if (mobApp) mobApp.addEventListener('click', () => {
+        setActiveTab(mobApp);
+        document.body.classList.remove('mobile-sidebar-open');
+        openMobModal();
+      });
     },
 
     restorePreferences() {

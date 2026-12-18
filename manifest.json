@@ -1,0 +1,46 @@
+{
+  "name": "TÀI LIỆU CC VÀ CNCH — Đội 3 PC07 Đắk Lắk",
+  "short_name": "CC & CNCH",
+  "description": "Ứng dụng tra cứu tài liệu Chữa cháy và Cứu nạn, cứu hộ chuẩn hóa 8 chuyên mục & Trợ lý AI — Đội 3 - Phòng PC07 - CAT Đắk Lắk.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090e1a",
+  "theme_color": "#991b1b",
+  "lang": "vi",
+  "categories": ["education", "reference", "utilities"],
+  "icons": [
+    {
+      "src": "assets/icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Trợ lý AI tra cứu nhanh",
+      "short_name": "Trợ lý AI",
+      "url": "./index.html#ai",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Tổng quan 8 Chuyên mục",
+      "short_name": "Tổng quan",
+      "url": "./index.html#home",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

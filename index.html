@@ -2,9 +2,17 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>TÀI LIỆU CC VÀ CNCH - Đội 3 - Phòng PC07 - CAT Đắk Lắk</title>
   <meta name="description" content="Ứng dụng tra cứu tài liệu Chữa cháy và Cứu nạn, cứu hộ - Đội 3 - Phòng PC07 - Công an tỉnh Đắk Lắk.">
+  <meta name="theme-color" content="#991b1b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CC & CNCH">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/icon-180.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192.png">
   <link rel="icon" type="image/svg+xml" href="assets/images/cand_logo.svg">
 
   <!-- FontAwesome 6 Free Icons -->
@@ -91,6 +99,9 @@
         <i class="fa-solid fa-house"></i> <span class="hide-md">Tổng quan</span>
       </button>
       <div class="header-utility-group">
+        <button class="btn-icon-ghost" id="btnOpenMobileModal" title="Cài đặt App lên Điện thoại & Chia sẻ cho đồng đội">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+        </button>
         <button class="btn-icon-ghost" id="btnFontDec" title="Thu nhỏ cỡ chữ">A-</button>
         <button class="btn-icon-ghost" id="btnFontInc" title="Phóng to cỡ chữ">A+</button>
         <button class="btn-icon-ghost" id="btnThemeToggle" title="Chuyển chế độ Sáng / Tối">
@@ -149,6 +160,91 @@
       <span class="footer-badge"><i class="fa-solid fa-circle-check"></i> 8 Chuyên mục • Đối chiếu 100% tài liệu gốc</span>
     </div>
   </footer>
+
+  <!-- MOBILE iOS-STYLE BOTTOM TAB NAVIGATION (VISIBLE ON <= 768px) -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Điều hướng nhanh trên điện thoại">
+    <button class="mob-tab-btn" id="mobTabHome" type="button">
+      <i class="fa-solid fa-house"></i>
+      <span>Tổng quan</span>
+    </button>
+    <button class="mob-tab-btn" id="mobTabTree" type="button">
+      <i class="fa-solid fa-sitemap"></i>
+      <span>Thư mục</span>
+    </button>
+    <button class="mob-tab-btn" id="mobTabSearch" type="button">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <span>Tìm nhanh</span>
+    </button>
+    <button class="mob-tab-btn mob-tab-ai" id="mobTabAi" type="button">
+      <i class="fa-solid fa-wand-magic-sparkles"></i>
+      <span>Trợ lý AI</span>
+    </button>
+    <button class="mob-tab-btn" id="mobTabApp" type="button">
+      <i class="fa-solid fa-mobile-screen-button"></i>
+      <span>Cài App</span>
+    </button>
+  </nav>
+
+  <!-- 4. MOBILE APP INSTALL, OFFLINE STATUS & QUICK SETTINGS MODAL -->
+  <div class="modal-overlay" id="mobileAppModal" role="dialog" aria-modal="true" aria-label="Cài đặt ứng dụng trên điện thoại & Tùy chỉnh">
+    <div class="mobile-sheet-card">
+      <div class="player-header">
+        <div style="display:flex;align-items:center;gap:11px;">
+          <img src="assets/icons/icon-180.png" alt="App Icon" style="width:40px;height:40px;border-radius:10px;border:1px solid var(--border-strong);">
+          <div>
+            <div class="player-step-eyebrow">Ứng dụng Di động Miễn phí (iOS &amp; Android)</div>
+            <h3 class="player-title">Cài đặt &amp; Tùy chỉnh trên Điện thoại</h3>
+          </div>
+        </div>
+        <button class="modal-close-btn" id="mobileModalClose" title="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="mobile-sheet-body">
+        <!-- Quick Display Controls for Mobile -->
+        <div class="mobile-quick-row">
+          <button class="btn-tactical" id="mobBtnTheme" type="button" style="flex:1;justify-content:center;">
+            <i class="fa-solid fa-circle-half-stroke"></i> <span>Đổi Sáng / Tối</span>
+          </button>
+          <button class="btn-tactical" id="mobBtnFontDec" type="button">A-</button>
+          <button class="btn-tactical" id="mobBtnFontInc" type="button">A+</button>
+        </div>
+
+        <!-- Team Share & Native Install Button -->
+        <div class="mobile-action-banner">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+            <i class="fa-solid fa-wifi" style="color:var(--accent-green);"></i>
+            <strong id="offlineStatusText" style="font-size:13px;color:var(--text-primary);">Hỗ trợ lưu bộ nhớ Offline tra cứu không cần mạng</strong>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-tactical btn-primary" id="btnPwaInstall" type="button" style="display:none;flex:1;justify-content:center;">
+              <i class="fa-solid fa-download"></i> Cài App ngay (1 chạm)
+            </button>
+            <button class="btn-tactical btn-ai-launcher" id="btnShareTeam" type="button" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội
+            </button>
+          </div>
+        </div>
+
+        <!-- iPhone Safari 3-Step Guide -->
+        <div class="install-guide-box">
+          <h4><i class="fa-brands fa-apple"></i> Cài miễn phí lên màn hình chính iPhone (Không hết hạn)</h4>
+          <ol>
+            <li>Mở đường link ứng dụng bằng trình duyệt <strong>Safari</strong> trên iPhone.</li>
+            <li>Nhấn nút <strong>Chia sẻ</strong> <i class="fa-solid fa-arrow-up-from-bracket" style="color:var(--accent-blue);"></i> ở thanh dưới cùng Safari.</li>
+            <li>Chọn <strong>“Thêm vào MH chính” (Add to Home Screen)</strong> → Nhấn <strong>Thêm</strong>. Ứng dụng sẽ có biểu tượng riêng, chạy toàn màn hình và tra cứu <strong>Offline 100%</strong>!</li>
+          </ol>
+        </div>
+
+        <!-- Android Chrome Guide -->
+        <div class="install-guide-box">
+          <h4><i class="fa-brands fa-android" style="color:var(--accent-green);"></i> Cài trên điện thoại Android</h4>
+          <ol>
+            <li>Mở bằng <strong>Google Chrome</strong> → Nhấn nút <strong>Cài App ngay</strong> (hoặc dấu <strong>⋮</strong> góc trên phải).</li>
+            <li>Chọn <strong>“Cài đặt ứng dụng” / “Thêm vào màn hình chính”</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 1. INTERACTIVE IMAGE LIGHTBOX MODAL (ZOOM, PAN, ROTATE, PREV/NEXT GALLERY) -->
   <div class="modal-overlay" id="lightboxModal" role="dialog" aria-modal="true" aria-label="Trình xem ảnh phóng to">
