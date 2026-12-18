@@ -91,6 +91,7 @@ body.light-theme .top-unit-banner {
 }
 body.light-theme .top-unit-banner .unit-super-title { color: #fde047; }
 body.light-theme .top-unit-banner .unit-main-title,
+body.light-theme .top-unit-banner .unit-mobile-title,
 body.light-theme .top-unit-banner .status-live-text { color: #fff; }
 body.light-theme .doc-alert-card { background: #fffbeb; color: #92400e; border-color: #fcd34d; }
 body.light-theme .doc-command-box { background: #fef2f2; border-color: #fca5a5; }
@@ -234,6 +235,18 @@ mark.search-hl {
   font-weight: 800;
   color: #ffffff;
   letter-spacing: 0.3px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.unit-mobile-title {
+  display: none;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.2px;
   text-transform: uppercase;
   white-space: nowrap;
   overflow: hidden;
@@ -2744,7 +2757,8 @@ body.light-theme .dashboard-hero {
    RESPONSIVE (TABLET & MOBILE DRAWER)
    ========================================================================== */
 @media (max-width: 1024px) {
-  .unit-right-status, .unit-super-title, .hide-md { display: none; }
+  .unit-right-status, .unit-super-title, .unit-main-title, .hide-md { display: none; }
+  .unit-mobile-title { display: block; }
   .search-live-dropdown { min-width: 100%; max-width: 92vw; }
   .dashboard-stats-row { grid-template-columns: repeat(2, 1fr); }
   .btn-close-sidebar-mobile { display: inline-flex; }
@@ -2793,10 +2807,13 @@ body.light-theme .dashboard-hero {
 }
 
 @media (max-width: 500px) {
+  .top-unit-banner { padding: 0 10px; }
+  .unit-left-group { gap: 8px; }
+  .cand-emblem-img { height: 27px; }
   .brand-titles { display: none; }
   .btn-ai-launcher span { display: none; }
   .btn-ai-launcher { padding: 8px 11px !important; }
-  .unit-main-title { font-size: 10.5px; }
+  .unit-mobile-title { font-size: 11px; letter-spacing: 0.1px; }
 }
 
 /* ==========================================================================
