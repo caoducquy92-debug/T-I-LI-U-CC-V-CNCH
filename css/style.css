@@ -32,7 +32,7 @@
   --text-muted: #64748b;
 
   --sidebar-width: 375px;
-  --top-banner-height: 36px;
+  --top-banner-height: 40px;
   --header-height: 60px;
   --footer-height: 32px;
   --doc-font-size: 15px;
@@ -204,10 +204,11 @@ mark.search-hl {
 }
 
 .cand-emblem-img {
-  width: 24px;
-  height: 24px;
+  height: 30px;
+  width: auto;
+  object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 4px rgba(251, 191, 36, 0.55));
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.55));
 }
 
 .unit-text-container {
