@@ -17,7 +17,7 @@
   <!-- Background -->
   <rect width="600" height="360" rx="16" fill="url(#bgGrad)"/>
 
-  <!-- Decorative Grid & Tech Accents -->
+  <!-- Decorative Grid &amp; Tech Accents -->
   <g opacity="0.08" stroke="#ffffff" stroke-width="1">
     <line x1="0" y1="60" x2="600" y2="60"/>
     <line x1="0" y1="120" x2="600" y2="120"/>
@@ -48,7 +48,7 @@
   <text x="174" y="98" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="700" fill="#06b6d4" letter-spacing="1">CÔNG AN NHÂN DÂN</text>
 
   <!-- Subtitle -->
-  <text x="160" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="600" fill="#94a3b8">Định mức & Tiêu chuẩn bảo dưỡng</text>
+  <text x="160" y="132" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="600" fill="#94a3b8">Định mức &amp; Tiêu chuẩn bảo dưỡng</text>
 
   <!-- Title -->
   <text x="40" y="220" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="24" font-weight="800" fill="#f8fafc">Hệ Thống 6 Phụ Lục Kỹ Thuật</text>

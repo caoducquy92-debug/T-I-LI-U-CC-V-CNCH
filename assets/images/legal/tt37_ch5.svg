@@ -17,7 +17,7 @@
   <!-- Background -->
   <rect width="600" height="360" rx="16" fill="url(#bgGrad)"/>
 
-  <!-- Decorative Grid & Tech Accents -->
+  <!-- Decorative Grid &amp; Tech Accents -->
   <g opacity="0.08" stroke="#ffffff" stroke-width="1">
     <line x1="0" y1="60" x2="600" y2="60"/>
     <line x1="0" y1="120" x2="600" y2="120"/>

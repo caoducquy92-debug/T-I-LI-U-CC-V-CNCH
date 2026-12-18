@@ -1334,8 +1334,42 @@
       `;
 
       this.buildOnPageToc();
+      this.enhanceTablesForMobile();
       this.panel.scrollTop = 0;
       if (this.progressBar) this.progressBar.style.width = '0%';
+
+      // Proactively cache current lesson's images into service-worker for Offline re-reads
+      if (images.length && navigator.serviceWorker && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'CACHE_URLS', urls: images });
+      }
+    },
+
+    enhanceTablesForMobile() {
+      const body = document.getElementById('docBodyContainer');
+      if (!body) return;
+      body.querySelectorAll('.doc-table-wrapper, .table-responsive-wrapper').forEach((wrap) => {
+        const tbl = wrap.querySelector('table');
+        if (!tbl) return;
+        const rows = tbl.querySelectorAll('tr');
+        let maxCols = 0;
+        let hasColspan = false;
+        rows.forEach((r) => {
+          const cells = r.querySelectorAll('th, td');
+          if (cells.length > maxCols) maxCols = cells.length;
+          cells.forEach((c) => { if (c.colSpan > 1) hasColspan = true; });
+        });
+        // Compact 2-column key-value spec tables switch smoothly into stacked cards on small phones
+        if (maxCols === 2 && !hasColspan && rows.length >= 2) {
+          tbl.classList.add('table-mobile-cards');
+        } else {
+          // Multi-column tables enforce readable column widths inside horizontal-scroll wrapper (never character-squished!)
+          tbl.classList.add(maxCols >= 6 ? 'table-xl-scroll' : 'table-wide-scroll');
+          const hint = document.createElement('div');
+          hint.className = 'table-swipe-hint visible';
+          hint.innerHTML = '<i class="fa-solid fa-arrows-left-right"></i> Vuốt ngang để xem đầy đủ bảng';
+          wrap.insertBefore(hint, tbl);
+        }
+      });
     },
 
     buildOnPageToc() {
@@ -1923,29 +1957,98 @@
     },
 
     initMobileAndPwa() {
-      // 1. Register Offline Service Worker cleanly on http/https (skip silently on file://)
+      // 1. Cleanly migrate off legacy sw.js & register Offline Service Worker V8 (Network-First for data.js!)
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-        navigator.serviceWorker.register('./sw.js').then(() => {
-          const st = document.getElementById('offlineStatusText');
-          if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
-        }).catch(() => {});
+        navigator.serviceWorker.getRegistrations().then((regs) => {
+          const cleanups = regs
+            .filter((r) => r.active && r.active.scriptURL && /\/sw\.js(\?|$)/i.test(r.active.scriptURL))
+            .map((r) => r.unregister());
+          return Promise.all(cleanups);
+        }).catch(() => {}).finally(() => {
+          navigator.serviceWorker.register('./service-worker.js?v=10').then((reg) => {
+            reg.update().catch(() => {});
+            const st = document.getElementById('offlineStatusText');
+            if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
+          }).catch(() => {});
+        });
       }
+
+      // 1B. Self-diagnostic: detect if user moved standalone .html away from its assets/ folder
+      this._imgFailCount = 0;
+      this._missingAssetBannerShown = false;
+      document.addEventListener('error', (ev) => {
+        const t = ev.target;
+        if (!t || t.tagName !== 'IMG' || this._missingAssetBannerShown) return;
+        const src = t.getAttribute('src') || '';
+        if (src.startsWith('assets/images/') && !src.includes('pccc_placeholder.svg')) {
+          this._imgFailCount += 1;
+          if (this._imgFailCount >= 3) {
+            this._missingAssetBannerShown = true;
+            const alertEl = document.createElement('div');
+            alertEl.className = 'assets-missing-alert';
+            alertEl.innerHTML =
+              '<i class="fa-solid fa-triangle-exclamation"></i>' +
+              '<div><strong>Không tìm thấy thư mục hình ảnh <code>assets/images/</code> cùng cấp với file HTML!</strong><br>' +
+              'Nếu bạn đang mở file <code>TAILIEUCCVACNCH.html</code> hoặc <code>index.html</code> trên máy tính, hãy giữ nguyên file nằm trong đúng thư mục <code>TAILIEUCCVACNCH</code> (cùng thư mục <code>assets</code>), hoặc tải lại trang (<code>Ctrl + F5</code>) nếu đang mở bản web.</div>' +
+              '<button type="button" onclick="this.parentElement.remove()">Đã hiểu</button>';
+            document.body.appendChild(alertEl);
+          }
+        }
+      }, true);
 
       // 2. Capture native Android/Chrome Install Prompt
       let deferredPrompt = null;
       const btnInstall = document.getElementById('btnPwaInstall');
+      const banner = document.getElementById('pwaInstallBanner');
+      const btnBannerInstall = document.getElementById('btnBannerInstall');
+      const btnBannerDismiss = document.getElementById('btnBannerDismiss');
+      const bannerSub = document.getElementById('pwaBannerSub');
+
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      let bannerDismissed = false;
+      try { bannerDismissed = sessionStorage.getItem('pccc_pwa_banner_dismissed') === '1'; } catch (e) {}
+
+      const maybeShowInstallBanner = () => {
+        if (!banner || isStandalone || bannerDismissed) return;
+        if (window.innerWidth <= 768) {
+          if (isIOS && bannerSub) {
+            bannerSub.textContent = 'Nhấn Chia sẻ → Thêm vào MH chính (Offline 100%)';
+          }
+          banner.style.display = 'flex';
+        }
+      };
+
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredPrompt = e;
         if (btnInstall) btnInstall.style.display = 'inline-flex';
+        maybeShowInstallBanner();
       });
-      if (btnInstall) {
-        btnInstall.addEventListener('click', async () => {
-          if (!deferredPrompt) return;
+
+      // Show subtle install notification on mobile viewports (iOS & Android browsers)
+      setTimeout(maybeShowInstallBanner, 1200);
+
+      const triggerInstallOrGuide = async () => {
+        if (deferredPrompt) {
           deferredPrompt.prompt();
           await deferredPrompt.userChoice;
           deferredPrompt = null;
-          btnInstall.style.display = 'none';
+          if (btnInstall) btnInstall.style.display = 'none';
+          if (banner) banner.style.display = 'none';
+        } else {
+          if (banner) banner.style.display = 'none';
+          openMobModal();
+        }
+      };
+
+      if (btnInstall) btnInstall.addEventListener('click', triggerInstallOrGuide);
+      if (btnBannerInstall) btnBannerInstall.addEventListener('click', triggerInstallOrGuide);
+      if (btnBannerDismiss) {
+        btnBannerDismiss.addEventListener('click', () => {
+          if (banner) banner.style.display = 'none';
+          bannerDismissed = true;
+          try { sessionStorage.setItem('pccc_pwa_banner_dismissed', '1'); } catch (e) {}
         });
       }
 
@@ -2039,10 +2142,22 @@
     },
 
     syncThemeIcon() {
-      const icon = document.getElementById('themeToggleIcon');
-      if (!icon) return;
       const isLight = document.body.classList.contains('light-theme');
-      icon.className = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+      const cls = isLight ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+      const icon = document.getElementById('themeToggleIcon');
+      const fabIcon = document.getElementById('fabThemeIcon');
+      if (icon) icon.className = cls;
+      if (fabIcon) fabIcon.className = cls;
+    },
+
+    toastTimer: null,
+    showToast(msg) {
+      const el = document.getElementById('readerToast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
     },
 
     bindUiControls() {
@@ -2065,27 +2180,51 @@
       if (btnHome) btnHome.addEventListener('click', () => this.showDashboard());
       if (brandTrigger) brandTrigger.addEventListener('click', () => this.showDashboard());
 
-      // Theme Toggle
+      // Theme Toggle (Header + Floating Dock)
+      const toggleTheme = () => {
+        document.body.classList.toggle('light-theme');
+        const isLight = document.body.classList.contains('light-theme');
+        try { localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, isLight ? 'light' : 'dark'); } catch (e) {}
+        this.syncThemeIcon();
+        this.showToast(isLight ? 'Đã bật Chế độ Sáng (ban ngày)' : 'Đã bật Chế độ Tối (bảo vệ mắt)');
+      };
       const btnTheme = document.getElementById('btnThemeToggle');
-      if (btnTheme) {
-        btnTheme.addEventListener('click', () => {
-          document.body.classList.toggle('light-theme');
-          const isLight = document.body.classList.contains('light-theme');
-          try { localStorage.setItem(CONFIG.STORAGE_KEYS.THEME, isLight ? 'light' : 'dark'); } catch (e) {}
-          this.syncThemeIcon();
-        });
-      }
+      const fabTheme = document.getElementById('fabThemeToggle');
+      if (btnTheme) btnTheme.addEventListener('click', toggleTheme);
+      if (fabTheme) fabTheme.addEventListener('click', toggleTheme);
 
-      // Font Size Controls
+      // Font Size Controls (Header + Floating Dock)
       const setFont = (delta) => {
-        this.fontSize = Math.max(13, Math.min(20, this.fontSize + delta));
+        this.fontSize = Math.max(13, Math.min(22, this.fontSize + delta));
         document.documentElement.style.setProperty('--doc-font-size', `${this.fontSize}px`);
         try { localStorage.setItem(CONFIG.STORAGE_KEYS.FONT_SIZE, String(this.fontSize)); } catch (e) {}
+        this.showToast(`Cỡ chữ đọc: ${this.fontSize}px`);
       };
       const btnDec = document.getElementById('btnFontDec');
       const btnInc = document.getElementById('btnFontInc');
+      const fabDec = document.getElementById('fabFontDec');
+      const fabInc = document.getElementById('fabFontInc');
       if (btnDec) btnDec.addEventListener('click', () => setFont(-1));
       if (btnInc) btnInc.addEventListener('click', () => setFont(1));
+      if (fabDec) fabDec.addEventListener('click', () => setFont(-1));
+      if (fabInc) fabInc.addEventListener('click', () => setFont(1));
+
+      // Floating Reader Dock Expand / Collapse Toggle ("Aa")
+      const fabDock = document.getElementById('floatingReaderDock');
+      const fabToggle = document.getElementById('fabToggleToolbar');
+      if (fabDock && fabToggle) {
+        fabToggle.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const isOpen = fabDock.classList.toggle('open');
+          fabToggle.setAttribute('aria-expanded', String(isOpen));
+        });
+        document.addEventListener('click', (e) => {
+          if (!fabDock.contains(e.target) && fabDock.classList.contains('open')) {
+            fabDock.classList.remove('open');
+            fabToggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       // Global Shortcuts
       window.addEventListener('keydown', (e) => {

@@ -6,7 +6,7 @@
   <!-- Outer Ring with Stars -->
   <circle cx="100" cy="100" r="76" fill="#1e293b" stroke="#fbbf24" stroke-width="3"/>
   
-  <!-- Decorative Wreath Leaves (Left & Right) -->
+  <!-- Decorative Wreath Leaves (Left &amp; Right) -->
   <path d="M 40 100 Q 35 60 70 35 Q 65 55 55 80 Z" fill="#fbbf24"/>
   <path d="M 160 100 Q 165 60 130 35 Q 135 55 145 80 Z" fill="#fbbf24"/>
   <path d="M 40 100 Q 35 140 70 165 Q 65 145 55 120 Z" fill="#fbbf24"/>
@@ -21,7 +21,7 @@
   <!-- 5-Pointed Gold Star -->
   <polygon points="100,62 111,85 136,87 117,103 123,127 100,113 77,127 83,103 64,87 89,85" fill="#fef08a" stroke="#d97706" stroke-width="1.5"/>
 
-  <!-- Crossed Swords / Water Branch & Fire Rescue Symbols -->
+  <!-- Crossed Swords / Water Branch &amp; Fire Rescue Symbols -->
   <path d="M 75 130 L 125 130" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
   <path d="M 100 120 L 100 142" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
   

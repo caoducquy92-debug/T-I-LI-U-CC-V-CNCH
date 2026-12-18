@@ -23,7 +23,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Application CSS -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=22">
 </head>
 <body>
 
@@ -144,11 +144,41 @@
         <div class="reading-progress-bar" id="readingProgressBar"></div>
       </div>
       <div id="contentInner"></div>
-      <button class="btn-back-to-top" id="btnBackToTop" title="Cuộn lên đầu trang" aria-label="Cuộn lên đầu trang">
-        <i class="fa-solid fa-arrow-up"></i>
-      </button>
+
+      <!-- Compact Floating Reading Toolbar (Font +/-, Theme Light/Dark, Back-to-Top) -->
+      <div class="floating-reader-dock" id="floatingReaderDock" aria-label="Thanh công cụ hỗ trợ đọc nhanh">
+        <div class="floating-reader-controls" id="floatingReaderControls">
+          <button class="fab-tool-btn" id="fabFontDec" type="button" title="Thu nhỏ cỡ chữ" aria-label="Thu nhỏ cỡ chữ">A-</button>
+          <button class="fab-tool-btn" id="fabFontInc" type="button" title="Phóng to cỡ chữ" aria-label="Phóng to cỡ chữ">A+</button>
+          <button class="fab-tool-btn" id="fabThemeToggle" type="button" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng Tối">
+            <i class="fa-solid fa-sun" id="fabThemeIcon"></i>
+          </button>
+        </div>
+        <button class="fab-main-btn" id="fabToggleToolbar" type="button" title="Tùy chỉnh cỡ chữ & Chế độ đọc" aria-label="Mở thanh tùy chỉnh cỡ chữ và chế độ sáng tối" aria-expanded="false">
+          <span>Aa</span>
+        </button>
+        <button class="btn-back-to-top" id="btnBackToTop" type="button" title="Cuộn lên đầu trang" aria-label="Cuộn lên đầu trang">
+          <i class="fa-solid fa-arrow-up"></i>
+        </button>
+      </div>
+
+      <!-- Subtle Toast Feedback for Font Size / Theme / Offline Cache -->
+      <div class="reader-toast" id="readerToast" role="status" aria-live="polite"></div>
     </section>
   </main>
+
+  <!-- MOBILE PWA INSTALL NOTIFICATION BANNER (AUTO-SHOWN ON MOBILE BROWSERS) -->
+  <div class="pwa-install-banner" id="pwaInstallBanner" style="display: none;" role="region" aria-label="Cài đặt ứng dụng vào màn hình chính">
+    <img src="assets/icons/icon-180.png" alt="CC & CNCH" class="pwa-banner-icon">
+    <div class="pwa-banner-text">
+      <strong>Cài đặt ứng dụng vào màn hình chính</strong>
+      <span id="pwaBannerSub">Mở nhanh không cần mạng (Offline) • Miễn phí</span>
+    </div>
+    <button class="pwa-banner-cta" id="btnBannerInstall" type="button">Cài đặt</button>
+    <button class="pwa-banner-close" id="btnBannerDismiss" type="button" title="Đóng thông báo" aria-label="Đóng thông báo">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
 
   <!-- FOOTER BAR -->
   <footer class="app-footer-bar">
@@ -391,7 +421,7 @@
   </div>
 
   <!-- Application Scripts -->
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/data.js?v=22"></script>
+  <script src="js/app.js?v=22"></script>
 </body>
 </html>

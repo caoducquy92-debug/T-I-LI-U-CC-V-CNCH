@@ -1,20 +1,24 @@
 {
+  "id": "./index.html",
   "name": "TÀI LIỆU CC VÀ CNCH — Đội 3 PC07 Đắk Lắk",
   "short_name": "CC & CNCH",
-  "description": "Ứng dụng tra cứu tài liệu Chữa cháy và Cứu nạn, cứu hộ chuẩn hóa 8 chuyên mục & Trợ lý AI — Đội 3 - Phòng PC07 - CAT Đắk Lắk.",
+  "description": "Ứng dụng di động tra cứu toàn văn 8 chuyên mục tài liệu Chữa cháy & Cứu nạn, cứu hộ kèm Trợ lý AI — chạy mượt mà Offline trên Android và iOS.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#090e1a",
   "theme_color": "#991b1b",
   "lang": "vi",
+  "dir": "ltr",
   "categories": ["education", "reference", "utilities"],
   "icons": [
     {
       "src": "assets/icons/icon-180.png",
       "sizes": "180x180",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "assets/icons/icon-192.png",
@@ -33,12 +37,14 @@
     {
       "name": "Trợ lý AI tra cứu nhanh",
       "short_name": "Trợ lý AI",
+      "description": "Hỏi đáp và trích xuất nhanh điều khoản kèm số trang gốc",
       "url": "./index.html#ai",
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
       "name": "Tổng quan 8 Chuyên mục",
       "short_name": "Tổng quan",
+      "description": "Xem nhanh 8 chuyên mục nghiệp vụ và bài đã lưu",
       "url": "./index.html#home",
       "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192" }]
     }
