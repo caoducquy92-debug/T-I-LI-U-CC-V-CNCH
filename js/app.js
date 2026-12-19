@@ -2811,12 +2811,209 @@
   };
 
   // ==========================================================================
+  // 8B. AUTOMATIC DEVICE RECOGNITION & EDGE-TO-EDGE VIEWPORT ADAPTER (PRO V10)
+  //     Auto-detects iPhone (17 Pro / 16 Pro / 15 / 14 / SE...), Android, Tablet
+  //     Eliminates the ~1cm bottom black bar in iOS Standalone PWA (black-translucent)
+  // ==========================================================================
+  const DeviceAdapter = {
+    profile: null,
+    probeEl: null,
+
+    init() {
+      this.createSafeAreaProbe();
+      this.syncViewport();
+
+      const scheduleSync = () => {
+        this.syncViewport();
+        setTimeout(() => this.syncViewport(), 160);
+      };
+      window.addEventListener('resize', scheduleSync, { passive: true });
+      window.addEventListener('orientationchange', () => {
+        setTimeout(() => this.syncViewport(), 120);
+        setTimeout(() => this.syncViewport(), 420);
+      }, { passive: true });
+      window.addEventListener('pageshow', scheduleSync, { passive: true });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) scheduleSync();
+      });
+
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => this.syncViewport(), { passive: true });
+      }
+
+      // iOS WebKit occasionally finalizes env(safe-area-inset-*) right after first paint
+      setTimeout(() => this.syncViewport(), 180);
+      setTimeout(() => this.syncViewport(), 520);
+    },
+
+    createSafeAreaProbe() {
+      if (this.probeEl || !document.body) return;
+      const el = document.createElement('div');
+      el.setAttribute('aria-hidden', 'true');
+      el.style.cssText = [
+        'position:fixed', 'top:0', 'left:0', 'width:0', 'height:0',
+        'padding-top:env(safe-area-inset-top, 0px)',
+        'padding-bottom:env(safe-area-inset-bottom, 0px)',
+        'pointer-events:none', 'visibility:hidden', 'z-index:-1'
+      ].join(';');
+      document.body.appendChild(el);
+      this.probeEl = el;
+    },
+
+    readSafeAreaInsets() {
+      if (!this.probeEl || !window.getComputedStyle) return { top: 0, bottom: 0 };
+      const cs = window.getComputedStyle(this.probeEl);
+      return {
+        top: Math.round(parseFloat(cs.paddingTop) || 0),
+        bottom: Math.round(parseFloat(cs.paddingBottom) || 0)
+      };
+    },
+
+    identifyDevice() {
+      const ua = navigator.userAgent || '';
+      const isIPad = /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+      const isIPhone = /iPhone|iPod/i.test(ua);
+      const isIOS = isIPhone || isIPad;
+      const isAndroid = /Android/i.test(ua);
+      const isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+
+      const sw = Math.round(Math.min(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight));
+      const sh = Math.round(Math.max(window.screen.width || window.innerWidth, window.screen.height || window.innerHeight));
+      const dpr = Math.round((window.devicePixelRatio || 1) * 10) / 10;
+
+      let modelName = 'Máy tính / Web';
+      let fallbackTop = 0;
+      let hasHomeIndicator = false;
+
+      if (isIPhone) {
+        if (sw >= 436 && sh >= 948) {
+          modelName = 'iPhone 16 / 17 Pro Max';
+          fallbackTop = 62;
+          hasHomeIndicator = true;
+        } else if (sw >= 398 && sh >= 868) {
+          modelName = 'iPhone 16 / 17 Pro';
+          fallbackTop = 62;
+          hasHomeIndicator = true;
+        } else if (sw >= 428 && sh >= 930) {
+          modelName = 'iPhone 14 / 15 / 16 Pro Max';
+          fallbackTop = 59;
+          hasHomeIndicator = true;
+        } else if (sw >= 392 && sh >= 850) {
+          modelName = 'iPhone 14 Pro / 15 / 16';
+          fallbackTop = 59;
+          hasHomeIndicator = true;
+        } else if (sw >= 426 && sh >= 920) {
+          modelName = 'iPhone 12 / 13 Pro Max / 14 Plus';
+          fallbackTop = 47;
+          hasHomeIndicator = true;
+        } else if (sw >= 388 && sh >= 840) {
+          modelName = 'iPhone 12 / 13 / 14 / 16e';
+          fallbackTop = 47;
+          hasHomeIndicator = true;
+        } else if (sw >= 412 && sh >= 890) {
+          modelName = 'iPhone XR / 11 / XS Max';
+          fallbackTop = 48;
+          hasHomeIndicator = true;
+        } else if (sw >= 374 && sh >= 810) {
+          modelName = 'iPhone X / XS / 11 Pro / mini';
+          fallbackTop = 47;
+          hasHomeIndicator = true;
+        } else {
+          modelName = 'iPhone SE / Màn hình nhỏ';
+          fallbackTop = 20;
+          hasHomeIndicator = false;
+        }
+      } else if (isIPad) {
+        modelName = `iPad (${sw}×${sh})`;
+        fallbackTop = 24;
+        hasHomeIndicator = true;
+      } else if (isAndroid) {
+        const mAndroid = ua.match(/Android\s+[\d\.]+;\s*([^\);]+)/i);
+        const rawModel = mAndroid ? mAndroid[1].replace(/\s*Build\/.*$/i, '').trim() : '';
+        modelName = (rawModel && rawModel.toUpperCase() !== 'K') ? `Android (${rawModel})` : `Điện thoại Android (${sw}×${sh})`;
+        fallbackTop = 0;
+        hasHomeIndicator = false;
+      } else if (window.innerWidth <= 768) {
+        modelName = 'Màn hình Di động';
+      }
+
+      const vw = window.innerWidth || sw;
+      const tier = vw <= 375 ? 'compact' : (vw <= 415 ? 'standard' : (vw <= 768 ? 'large' : 'desktop'));
+
+      return { isIOS, isIPhone, isIPad, isAndroid, isStandalone, sw, sh, dpr, modelName, fallbackTop, hasHomeIndicator, tier };
+    },
+
+    syncViewport() {
+      const p = this.identifyDevice();
+      this.profile = p;
+      const root = document.documentElement;
+      const body = document.body;
+      if (!root || !body) return;
+
+      const insets = this.readSafeAreaInsets();
+      const winW = window.innerWidth || p.sw;
+      const winH = window.innerHeight || root.clientHeight || p.sh;
+      const isPortrait = winH >= winW;
+      const physH = isPortrait ? p.sh : p.sw;
+      const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : 0;
+      const isKeyboardOpen = vvH > 0 && winH > 0 && vvH < (winH - 120);
+
+      // True full edge-to-edge height: fixes iOS Standalone PWA ~1cm (34px) bottom black void on iPhone Pro models!
+      let appH = winH;
+      if (isKeyboardOpen) {
+        appH = vvH;
+      } else if (p.isIOS && p.isStandalone) {
+        appH = Math.max(winH, root.clientHeight || 0, physH);
+      } else if (vvH > 0) {
+        appH = Math.max(winH, vvH);
+      }
+
+      // Exact top clearance for Dynamic Island / Notch (only in portrait for iOS Standalone, or real CSS safe-area)
+      const safeTop = (p.isIOS && p.isStandalone)
+        ? Math.max(insets.top, isPortrait ? p.fallbackTop : 0)
+        : insets.top;
+
+      // Compact bottom home-indicator clearance (14-16px instead of bloated 34-38px -> zero 1cm dark bar!)
+      const rawBottom = insets.bottom > 0 ? insets.bottom : ((p.isIOS && p.isStandalone && p.hasHomeIndicator) ? 34 : 0);
+      const safeBottomCompact = rawBottom > 0 ? Math.min(rawBottom, 16) : 0;
+
+      // Modal top offset: cleanly clears Dynamic Island / Status bar on iPhone Standalone, sleek 18px drop elsewhere
+      const modalTop = (p.isIOS && p.isStandalone)
+        ? (safeTop + 6)
+        : (safeTop > 0 ? safeTop + 8 : 18);
+
+      root.style.setProperty('--app-height', `${appH}px`);
+      root.style.setProperty('--safe-top', `${safeTop}px`);
+      root.style.setProperty('--safe-bottom', `${rawBottom}px`);
+      root.style.setProperty('--safe-bottom-compact', `${safeBottomCompact}px`);
+      root.style.setProperty('--modal-top-gap', `${modalTop}px`);
+
+      // Apply clean device adaptive classes
+      body.classList.toggle('ios-device', p.isIOS);
+      body.classList.toggle('android-device', p.isAndroid);
+      body.classList.toggle('ios-standalone', p.isIOS && p.isStandalone);
+      body.classList.toggle('pwa-standalone', p.isStandalone);
+      body.classList.toggle('keyboard-open', isKeyboardOpen);
+      body.classList.remove('device-compact', 'device-standard', 'device-large', 'device-desktop');
+      body.classList.add(`device-${p.tier}`);
+
+      // Update live detected device badge in Cài App modal
+      const badge = document.getElementById('detectedDeviceBadge');
+      if (badge) {
+        const modeTxt = p.isStandalone ? 'App toàn màn hình Edge-to-Edge' : (p.isIOS || p.isAndroid || winW <= 768 ? 'Chế độ Di động tối ưu' : 'Màn hình máy tính');
+        badge.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i> <span>Tự động tối ưu cho: <strong>${Utils.escapeHtml(p.modelName)}</strong> (${winW}×${appH} • ${modeTxt})</span>`;
+      }
+    }
+  };
+
+  // ==========================================================================
   // 9. MASTER APP CONTROLLER (PREFERENCES, SIDEBAR DRAWER, ROUTING)
   // ==========================================================================
   const App = {
     fontSize: 15,
 
     init() {
+      DeviceAdapter.init();
       this.restorePreferences();
       Store.init();
       TreeController.init();
@@ -2855,14 +3052,10 @@
     },
 
     initMobileAndPwa() {
-      // 0. Tag iOS Standalone PWA so modals & headers ALWAYS clear Dynamic Island / Notch / Status Bar!
-      const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const isStandaloneInit = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isIOSDevice && isStandaloneInit) {
-        document.body.classList.add('ios-standalone');
-      }
+      // 0. Sync adaptive device profile & edge-to-edge viewport variables
+      DeviceAdapter.syncViewport();
 
-      // 1. Cleanly migrate off legacy sw.js & register Offline Service Worker V19 (Network-First for data.js!)
+      // 1. Cleanly migrate off legacy sw.js & register Offline Service Worker V20 (Network-First for data.js!)
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         navigator.serviceWorker.getRegistrations().then((regs) => {
           const cleanups = regs
@@ -2870,7 +3063,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=19').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=20').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';

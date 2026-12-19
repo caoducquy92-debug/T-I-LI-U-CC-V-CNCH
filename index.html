@@ -24,7 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Application CSS -->
-  <link rel="stylesheet" href="css/style.css?v=31">
+  <link rel="stylesheet" href="css/style.css?v=32">
 </head>
 <body>
 
@@ -227,13 +227,18 @@
         <div style="display:flex;align-items:center;gap:11px;">
           <img src="assets/icons/pc07-daklak-180.png?v=29" alt="Logo Ứng dụng PC07 Đắk Lắk" style="width:44px;height:44px;border-radius:11px;border:1px solid var(--border-strong);box-shadow:0 4px 12px rgba(0,0,0,0.35);">
           <div>
-            <div class="player-step-eyebrow">Ứng dụng Di động Pro V8 (iOS &amp; Android)</div>
+            <div class="player-step-eyebrow">Ứng dụng Di động Pro V10 (iOS &amp; Android)</div>
             <h3 class="player-title">Cài đặt &amp; Tùy chỉnh trên Điện thoại</h3>
           </div>
         </div>
         <button class="modal-close-btn" id="mobileModalClose" title="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="mobile-sheet-body">
+        <!-- Live Auto-Detected Device Profile Badge -->
+        <div class="detected-device-badge" id="detectedDeviceBadge">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+          <span>Đang tự động nhận diện kích thước màn hình thiết bị...</span>
+        </div>
         <!-- Quick Display Controls for Mobile -->
         <div class="mobile-quick-row">
           <button class="btn-tactical" id="mobBtnTheme" type="button" style="flex:1;justify-content:center;">
@@ -432,6 +437,6 @@
 
   <!-- Application Scripts -->
   <script src="js/data.js?v=25"></script>
-  <script src="js/app.js?v=31"></script>
+  <script src="js/app.js?v=32"></script>
 </body>
 </html>

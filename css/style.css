@@ -3250,34 +3250,63 @@ body.light-theme .pwa-install-banner {
   flex-shrink: 0;
 }
 
-/* Safe-Area Insets for iPhone Notch / Dynamic Island / Home Indicator */
-.top-unit-banner {
-  padding-top: env(safe-area-inset-top, 0px);
-  height: calc(var(--top-banner-height) + env(safe-area-inset-top, 0px));
-}
-body.ios-standalone .top-unit-banner {
-  padding-top: max(env(safe-area-inset-top, 0px), 48px);
-  height: calc(var(--top-banner-height) + max(env(safe-area-inset-top, 0px), 48px));
-}
-body.ios-standalone .sidebar-panel {
-  padding-top: max(env(safe-area-inset-top, 0px), 50px);
+/* Adaptive Safe-Area & Edge-to-Edge Full-Screen Variables (updated dynamically by DeviceAdapter) */
+:root {
+  --app-height: 100dvh;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-bottom-compact: env(safe-area-inset-bottom, 0px);
+  --modal-top-gap: calc(env(safe-area-inset-top, 0px) + 18px);
 }
 
+.top-unit-banner {
+  padding-top: var(--safe-top, env(safe-area-inset-top, 0px));
+  height: calc(var(--top-banner-height) + var(--safe-top, env(safe-area-inset-top, 0px)));
+}
+body.ios-standalone .sidebar-panel {
+  padding-top: var(--safe-top, env(safe-area-inset-top, 0px));
+}
+
+.detected-device-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.detected-device-badge i { color: var(--accent-blue); font-size: 14px; flex-shrink: 0; }
+.detected-device-badge strong { color: var(--text-primary); }
+
 @media (max-width: 768px) {
-  /* Lock mobile app shell to viewport so swiping NEVER drags the fixed bottom nav bar */
+  :root {
+    --mobile-nav-height: 54px;
+  }
+
+  /* True Edge-to-Edge Full-Screen Mobile Shell using dynamically measured --app-height:
+     Eliminates the ~1cm bottom black bar on iPhone 16/17 Pro & FaceID Standalone PWAs! */
   html, body {
     position: fixed;
-    inset: 0;
+    top: 0;
+    left: 0;
+    right: 0;
     width: 100%;
-    height: 100%;
+    height: var(--app-height, 100dvh);
+    min-height: var(--app-height, 100dvh);
+    max-height: var(--app-height, 100dvh);
     overflow: hidden;
     overscroll-behavior: none;
+    background: var(--bg-main);
   }
 
   .app-footer-bar { display: none; }
 
   .app-container {
-    padding-bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--mobile-nav-height) + var(--safe-bottom-compact, 0px));
   }
 
   .content-panel {
@@ -3287,8 +3316,15 @@ body.ios-standalone .sidebar-panel {
   }
 
   #contentInner {
-    padding: 14px 14px calc(36px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 13px calc(22px + var(--safe-bottom-compact, 0px));
   }
+
+  /* Device-tier responsive fine tuning (auto-applied by DeviceAdapter) */
+  body.device-compact .unit-mobile-title { font-size: 10.5px; }
+  body.device-compact #contentInner { padding-left: 10px; padding-right: 10px; }
+  body.device-standard .unit-mobile-title { font-size: 11.5px; }
+  body.device-large .unit-mobile-title { font-size: 12.2px; }
+  body.device-large #contentInner { padding-left: 16px; padding-right: 16px; }
 
   /* Guarantee comfortable Mobile-First 44x44px touch targets & prevent iOS input auto-zoom */
   .header-bar {
@@ -3323,26 +3359,26 @@ body.ios-standalone .sidebar-panel {
     position: fixed;
     left: 8px;
     right: 8px;
-    top: calc(var(--top-banner-height) + env(safe-area-inset-top, 0px) + 60px);
+    top: calc(var(--top-banner-height) + var(--safe-top, 0px) + 58px);
     width: auto;
     min-width: 0;
     max-width: none;
-    max-height: calc(100dvh - 180px);
-  }
-  body.ios-standalone .search-live-dropdown {
-    top: calc(var(--top-banner-height) + max(env(safe-area-inset-top, 0px), 48px) + 60px);
+    max-height: calc(var(--app-height, 100dvh) - 160px);
   }
 
   /* Mobile Full-Bottom Safe-Area Modal Sheets (AI Copilot, Lightbox, Step Player, Install Sheet)
-     Pushes header & red X button cleanly BELOW iPhone Dynamic Island / Status Bar and eliminates bottom black gap! */
+     Auto-sized via DeviceAdapter (--app-height, --modal-top-gap, --safe-bottom-compact) -> 0px bottom black bar! */
   .modal-overlay {
-    padding: calc(max(env(safe-area-inset-top, 0px), 16px) + 8px) 0 0 0;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    height: var(--app-height, 100dvh);
+    padding: var(--modal-top-gap, 24px) 0 0 0;
     align-items: flex-end;
     justify-content: center;
     background: rgba(2, 6, 23, 0.92);
-  }
-  body.ios-standalone .modal-overlay {
-    padding-top: calc(max(env(safe-area-inset-top, 0px), 54px) + 10px);
   }
 
   .ai-modal-card,
@@ -3396,7 +3432,7 @@ body.ios-standalone .sidebar-panel {
   }
 
   .ai-modal-body {
-    padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 11px 12px calc(12px + var(--safe-bottom-compact, 0px));
     gap: 10px;
   }
 
@@ -3430,13 +3466,13 @@ body.ios-standalone .sidebar-panel {
   }
 
   .lightbox-caption-bar {
-    padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    padding: 10px 14px calc(10px + var(--safe-bottom-compact, 0px));
     flex-shrink: 0;
   }
 
   .mobile-sheet-body,
   .player-footer {
-    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(14px + var(--safe-bottom-compact, 0px));
   }
 
   .modal-close-btn {
@@ -3504,9 +3540,11 @@ body.ios-standalone .sidebar-panel {
     position: fixed !important;
     left: 0;
     right: 0;
+    top: calc(var(--app-height, 100dvh) - var(--mobile-nav-height) - var(--safe-bottom-compact, 0px));
     bottom: 0;
     width: 100%;
-    min-height: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    height: calc(var(--mobile-nav-height) + var(--safe-bottom-compact, 0px));
+    min-height: calc(var(--mobile-nav-height) + var(--safe-bottom-compact, 0px));
     display: grid;
     grid-template-columns: repeat(5, 1fr);
     align-items: center;
@@ -3514,13 +3552,27 @@ body.ios-standalone .sidebar-panel {
     backdrop-filter: blur(14px);
     -webkit-backdrop-filter: blur(14px);
     border-top: 1px solid var(--border-color);
-    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px));
+    padding: 3px 4px calc(2px + var(--safe-bottom-compact, 0px));
     z-index: 320;
     transform: translate3d(0, 0, 0);
     touch-action: manipulation;
   }
+  /* Seamless bottom bleed extends nav surface into any sub-pixel bezel margin on iPhone Pro so ZERO black bar appears */
+  .mobile-bottom-nav::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: 44px;
+    background: inherit;
+    pointer-events: none;
+  }
   body.light-theme .mobile-bottom-nav {
     background: rgba(255, 255, 255, 0.98);
+  }
+  body.keyboard-open .mobile-bottom-nav {
+    display: none;
   }
 
   .mob-tab-btn {
@@ -3551,21 +3603,21 @@ body.ios-standalone .sidebar-panel {
   /* Sidebar slide-out drawer sits cleanly ABOVE fixed bottom nav so bottom folders are 100% reachable & tappable */
   .sidebar-panel {
     top: 0;
-    bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom, 0px));
-    height: auto !important;
+    bottom: auto;
+    height: calc(var(--app-height, 100dvh) - var(--mobile-nav-height) - var(--safe-bottom-compact, 0px)) !important;
   }
 
   .tree-container {
-    padding-bottom: 40px;
+    padding-bottom: 36px;
   }
 
   .floating-reader-dock {
     right: 12px;
-    bottom: calc(var(--mobile-nav-height) + 12px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--mobile-nav-height) + 12px + var(--safe-bottom-compact, 0px));
   }
 
   .reader-toast {
-    bottom: calc(var(--mobile-nav-height) + 18px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(var(--mobile-nav-height) + 18px + var(--safe-bottom-compact, 0px));
   }
 }
 
