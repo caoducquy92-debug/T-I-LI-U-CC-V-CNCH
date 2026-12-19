@@ -1,5 +1,5 @@
 /**
- * TÀI LIỆU CC VÀ CNCH — Pro Tactical Knowledge & AI Retrieval Engine (V6)
+ * TÀI LIỆU CC VÀ CNCH — Pro Tactical Knowledge & Semantic AI Retrieval Engine (V8)
  * Đội 3 - Phòng PC07 - Công an tỉnh Đắk Lắk
  * Bản quyền: Quý Cao - Đội 3 - PC07 Đắk Lắk
  */
@@ -74,6 +74,188 @@
         .trim();
     },
 
+    /**
+     * Punctuation-free search normalizer so "can bo chien si" matches "cán bộ, chiến sĩ"
+     */
+    normSearch(str) {
+      if (!str) return '';
+      return String(str)
+        .toLowerCase()
+        .replace(/đ/g, 'd')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    },
+
+    STOP_WORDS: new Set([
+      'cua', 'la', 'gi', 'cac', 'nhung', 'trong', 've', 'cho', 'voi', 'tai', 'o',
+      'khi', 'nao', 'nhu', 'the', 'theo', 'duoc', 'bi', 'co', 'va', 'hoac', 'hay',
+      'de', 'nham', 'do', 'boi', 'tu', 'den', 'nay', 'ay', 'mot', 'se', 'da', 'dang',
+      'van', 'con', 'rat', 'qua', 'toi', 'biet', 'xem', 'giup', 've', 'bang', 'nhu'
+    ]),
+
+    SYNONYM_GROUPS: [
+      ['cbcs', 'can bo chien si', 'can bo chien sy'],
+      ['pccc', 'phong chay chua chay', 'phong chay va chua chay'],
+      ['cnch', 'cuu nan cuu ho', 'cuu nan va cuu ho'],
+      ['cc', 'chua chay'],
+      ['cand', 'cong an nhan dan'],
+      ['bca', 'bo cong an'],
+      ['c07', 'cuc canh sat pccc', 'cuc canh sat phong chay chua chay'],
+      ['pc07', 'phong canh sat pccc', 'phong canh sat phong chay chua chay'],
+      ['tt36', 'thong tu 36', 'thong tu so 36', '36 2025 tt bca'],
+      ['tt37', 'thong tu 37', 'thong tu so 37', '37 2025 tt bca'],
+      ['cv1974', 'cong van 1974', 'cong van so 1974', '1974 c07 p5'],
+      ['scba', 'mat na phong doc', 'mat na phong doc cach ly', 'binh tho'],
+      ['cpr', 'ho hap nhan tao', 'ep tim thoi ngat', 'ngung ho hap tuan hoan'],
+      ['scc', 'so cap cuu'],
+      ['tngt', 'tai nan giao thong'],
+      ['bqbd', 'bao quan bao duong'],
+      ['chcc', 'chi huy chua chay'],
+      ['chcnch', 'chi huy cuu nan cuu ho'],
+      ['lpg', 'khi dau mo hoa long', 'khi hoa long'],
+      ['ctcc', 'cong tac chua chay'],
+      ['tdt', 'tieu doi truong'],
+      ['pt', 'phuong tien'],
+      ['hl', 'huan luyen'],
+      ['lx', 'lai xe'],
+      ['cs', 'chien si', 'chien sy']
+    ],
+
+    hasWholePhrase(paddedHaystack, phrase) {
+      if (!phrase) return false;
+      if (paddedHaystack.includes(' ' + phrase + ' ')) return true;
+      // Allow substring match for longer specific words/model codes (>= 4 chars, single token)
+      if (!phrase.includes(' ') && phrase.length >= 4) {
+        return paddedHaystack.includes(phrase);
+      }
+      return false;
+    },
+
+    /**
+     * Deep Vietnamese PCCC/CNCH Query Analyzer:
+     * - Parses explicit legal citations (Thông tư 36/37, Điều M, Khoản/Mục N, Điểm x, Phụ lục, Mẫu số, Bài)
+     * - Expands domain acronyms & synonyms (CBCS <-> cán bộ, chiến sĩ; SCBA <-> mặt nạ phòng độc...)
+     * - Filters pure grammatical stop-words & extracts compound Vietnamese bigrams
+     */
+    analyzeQuery(rawQuery) {
+      const qSearch = this.normSearch(rawQuery);
+      if (!qSearch) {
+        return {
+          rawQuery: '', qSearch: '', explicitDoc: null, explicitArticle: null,
+          explicitClause: null, explicitPoint: null, explicitAnnex: null,
+          explicitForm: null, explicitLesson: null, conceptGroups: [],
+          bonusPhrases: [], highlightTerms: []
+        };
+      }
+
+      let explicitDoc = null;
+      if (/\b(tt\s*36|thong tu\s*(so\s*)?36|36\s*2025)\b/.test(qSearch)) explicitDoc = 'tt36';
+      else if (/\b(tt\s*37|thong tu\s*(so\s*)?37|37\s*2025)\b/.test(qSearch)) explicitDoc = 'tt37';
+      else if (/\b(cv\s*1974|cong van\s*(so\s*)?1974|1974)\b/.test(qSearch)) explicitDoc = 'cv1974';
+
+      const mArt = qSearch.match(/\bdieu\s+(\d{1,2})\b/);
+      const explicitArticle = mArt ? parseInt(mArt[1], 10) : null;
+
+      const mClause = qSearch.match(/\b(?:muc|khoan)\s+(\d{1,2})\b/);
+      const explicitClause = mClause ? parseInt(mClause[1], 10) : null;
+
+      const mPoint = qSearch.match(/\bdiem\s+([a-z])\b/);
+      const explicitPoint = mPoint ? mPoint[1] : null;
+
+      const mAnnex = qSearch.match(/\bphu luc\s+([ivx]+|\d{1,2})\b/);
+      const explicitAnnex = mAnnex ? mAnnex[1] : null;
+
+      const mForm = qSearch.match(/\bmau\s*(?:so\s*)?(\d{1,2})\b/);
+      const explicitForm = mForm ? parseInt(mForm[1], 10) : null;
+
+      const mLesson = qSearch.match(/\bbai\s+(\d{1,2})\b/);
+      const explicitLesson = mLesson ? parseInt(mLesson[1], 10) : null;
+
+      // Strip explicit legal citation wrappers from topic text so remaining topic concepts score purely
+      let topicText = qSearch
+        .replace(/\b(tt\s*3[67]|thong tu\s*(so\s*)?3[67](\s*2025(\s*tt\s*bca)?)?)\b/g, ' ')
+        .replace(/\b(cv\s*1974|cong van\s*(so\s*)?1974(\s*c07\s*p5)?)\b/g, ' ')
+        .replace(/\bdieu\s+\d{1,2}\b/g, ' ')
+        .replace(/\b(?:muc|khoan)\s+\d{1,2}\b/g, ' ')
+        .replace(/\bdiem\s+[a-z]\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+      const conceptGroups = [];
+      const seenGroups = new Set();
+      let padded = ' ' + topicText + ' ';
+
+      // 1. Expand PCCC/CAND synonyms & acronyms (longest variant first)
+      this.SYNONYM_GROUPS.forEach((grp, gIdx) => {
+        const sortedVariants = [...grp].sort((a, b) => b.length - a.length);
+        for (let i = 0; i < sortedVariants.length; i++) {
+          const v = sortedVariants[i];
+          if (padded.includes(' ' + v + ' ')) {
+            if (!seenGroups.has(gIdx)) {
+              seenGroups.add(gIdx);
+              conceptGroups.push({
+                variants: grp,
+                weight: v.includes(' ') || grp.some(x => x.includes(' ')) ? 2.2 : 1.5,
+                isSynonym: true
+              });
+            }
+            padded = padded.replace(new RegExp(' ' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' ', 'g'), ' ');
+            break;
+          }
+        }
+      });
+
+      // 2. Remaining core words (excluding stop-words) + adjacent Vietnamese bigrams
+      const remWords = padded.trim().split(/\s+/).filter(Boolean);
+      const coreWords = remWords.filter(w => (w.length >= 2 || /^\d+$/.test(w)) && !this.STOP_WORDS.has(w));
+      const finalWords = coreWords.length ? coreWords : remWords.filter(w => w.length >= 2);
+
+      const bonusPhrases = [];
+      for (let i = 0; i < finalWords.length - 1; i++) {
+        // Only pair words that were actually adjacent in the original topicText
+        const bg = finalWords[i] + ' ' + finalWords[i + 1];
+        if ((' ' + topicText + ' ').includes(' ' + bg + ' ')) {
+          bonusPhrases.push(bg);
+        }
+      }
+      if (finalWords.length >= 3) {
+        const tri = finalWords.slice(0, 3).join(' ');
+        if ((' ' + topicText + ' ').includes(' ' + tri + ' ')) bonusPhrases.push(tri);
+      }
+
+      const addedToks = new Set();
+      finalWords.forEach(w => {
+        if (!addedToks.has(w)) {
+          addedToks.add(w);
+          conceptGroups.push({ variants: [w], weight: 1.0, isSynonym: false });
+        }
+      });
+
+      // 3. Collect highlight terms (bonus phrases + synonym variants + core words, longest first)
+      const hlSet = new Set();
+      bonusPhrases.forEach(p => hlSet.add(p));
+      conceptGroups.forEach(g => g.variants.forEach(v => { if (v.length >= 2) hlSet.add(v); }));
+      if (explicitArticle) hlSet.add('dieu ' + explicitArticle);
+      const highlightTerms = Array.from(hlSet).sort((a, b) => b.length - a.length);
+
+      return {
+        rawQuery,
+        qSearch,
+        explicitDoc,
+        explicitArticle,
+        explicitClause,
+        explicitPoint,
+        explicitAnnex,
+        explicitForm,
+        explicitLesson,
+        conceptGroups,
+        bonusPhrases,
+        highlightTerms
+      };
+    },
+
     stripHtml(html) {
       if (!html) return '';
       const tmp = document.createElement('div');
@@ -82,22 +264,40 @@
     },
 
     /**
-     * Highlights matched tokens in plain text safely (accent-insensitive)
+     * Highlights matched tokens AND expanded synonyms safely (accent- & punctuation-tolerant)
+     * e.g. query "trách nhiệm của CBCS" highlights BOTH "Trách nhiệm" AND "cán bộ, chiến sĩ"!
      */
     highlightText(text, rawQuery) {
-      const safe = this.escapeHtml(text || '');
-      const tokens = this.normVN(rawQuery).split(' ').filter(t => t.length >= 2);
-      if (!tokens.length || !safe) return safe;
-
-      // Build accent-insensitive character position map on original text
       const orig = String(text || '');
+      const safe = this.escapeHtml(orig);
+      if (!orig || !rawQuery) return safe;
+
+      const analysis = typeof rawQuery === 'object' ? rawQuery : this.analyzeQuery(rawQuery);
+      const terms = analysis.highlightTerms && analysis.highlightTerms.length
+        ? analysis.highlightTerms
+        : this.normSearch(rawQuery).split(' ').filter(t => t.length >= 2 && !this.STOP_WORDS.has(t));
+      if (!terms.length) return safe;
+
+      // Build punctuation-collapsed search string with exact original start/end character index map
       const normChars = [];
-      const origIdxMap = [];
+      const origStartMap = [];
+      const origEndMap = [];
+      let prevWasSpace = true;
+
       for (let i = 0; i < orig.length; i++) {
         const ch = orig[i].toLowerCase().replace(/đ/g, 'd').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-        for (let k = 0; k < ch.length; k++) {
-          normChars.push(ch[k]);
-          origIdxMap.push(i);
+        if (/^[a-z0-9]+$/.test(ch)) {
+          for (let k = 0; k < ch.length; k++) {
+            normChars.push(ch[k]);
+            origStartMap.push(i);
+            origEndMap.push(i + 1);
+          }
+          prevWasSpace = false;
+        } else if (!prevWasSpace) {
+          normChars.push(' ');
+          origStartMap.push(i);
+          origEndMap.push(i + 1);
+          prevWasSpace = true;
         }
       }
       const normStr = normChars.join('');
@@ -108,17 +308,17 @@
       };
 
       const ranges = [];
-      tokens.forEach(tok => {
+      terms.forEach(tok => {
         let pos = 0;
         let guard = 0;
         while ((pos = normStr.indexOf(tok, pos)) !== -1 && guard < 12) {
-          // For short 2-character tokens (like "bo", "xe", "cc"), require whole-word boundaries to avoid noisy partial hits
-          if (tok.length <= 2 && !isWordBoundary(normStr, pos, pos + tok.length)) {
+          const requireBoundary = tok.length <= 3 || tok.includes(' ');
+          if (requireBoundary && !isWordBoundary(normStr, pos, pos + tok.length)) {
             pos += 1;
             continue;
           }
-          const startOrig = origIdxMap[pos];
-          const endOrig = origIdxMap[Math.min(pos + tok.length - 1, origIdxMap.length - 1)] + 1;
+          const startOrig = origStartMap[pos];
+          const endOrig = origEndMap[Math.min(pos + tok.length - 1, origEndMap.length - 1)];
           ranges.push([startOrig, endOrig]);
           pos += tok.length;
           guard++;
@@ -127,7 +327,6 @@
 
       if (!ranges.length) return safe;
       ranges.sort((a, b) => a[0] - b[0]);
-      // Merge overlapping ranges
       const merged = [ranges[0]];
       for (let i = 1; i < ranges.length; i++) {
         const prev = merged[merged.length - 1];
@@ -150,32 +349,35 @@
     },
 
     /**
-     * Find best matching snippet from paragraphs for a query
+     * Find best matching snippet from paragraphs using semantic concept scoring
      */
-    findBestSnippet(paragraphs, fallbackSummary, queryTokens) {
+    findBestSnippet(paragraphs, fallbackSummary, analysisOrTokens, preferredIdx = -1) {
       if (paragraphs && paragraphs.length) {
+        if (preferredIdx >= 0 && preferredIdx < paragraphs.length && paragraphs[preferredIdx]) {
+          const p = paragraphs[preferredIdx];
+          return p.length > 230 ? p.slice(0, 230) + '...' : p;
+        }
+        const analysis = (analysisOrTokens && analysisOrTokens.conceptGroups)
+          ? analysisOrTokens
+          : this.analyzeQuery(Array.isArray(analysisOrTokens) ? analysisOrTokens.join(' ') : String(analysisOrTokens || ''));
         let bestP = null;
-        let bestHits = 0;
+        let bestScore = 0;
         for (let i = 0; i < paragraphs.length; i++) {
           const p = paragraphs[i];
-          if (!p || p.length < 15) continue;
-          const pNorm = this.normVN(p);
-          let hits = 0;
-          for (let j = 0; j < queryTokens.length; j++) {
-            if (pNorm.includes(queryTokens[j])) hits++;
-          }
-          if (hits > bestHits) {
-            bestHits = hits;
+          if (!p || p.length < 12) continue;
+          const pSearch = this.normSearch(p);
+          const sc = Store.scoreParagraph(p, pSearch, analysis).score;
+          if (sc > bestScore) {
+            bestScore = sc;
             bestP = p;
-            if (hits === queryTokens.length) break;
           }
         }
         if (bestP) {
-          return bestP.length > 220 ? bestP.slice(0, 220) + '...' : bestP;
+          return bestP.length > 230 ? bestP.slice(0, 230) + '...' : bestP;
         }
       }
       const s = fallbackSummary || (paragraphs && paragraphs[0]) || '';
-      return s.length > 220 ? s.slice(0, 220) + '...' : s;
+      return s.length > 230 ? s.slice(0, 230) + '...' : s;
     }
   };
 
@@ -238,6 +440,7 @@
             catId: cat.id,
             itemId: item.id,
             subId: null,
+            hasSubs,
             catTitle: cat.title,
             title: item.title,
             groupName: item.groupName || '',
@@ -247,11 +450,17 @@
             pageRange: item.pageRange || '',
             citation: item.citation || '',
             paragraphs: item.paragraphs || [],
+            parasSearch: (item.paragraphs || []).map(p => Utils.normSearch(p)),
             steps: item.steps || [],
             titleNorm: Utils.normVN(item.title),
+            ownTitleSearch: ' ' + Utils.normSearch(item.title) + ' ',
+            titleSearch: ' ' + Utils.normSearch(item.title) + ' ',
             summaryNorm: Utils.normVN(item.summary || ''),
+            summarySearch: ' ' + Utils.normSearch(item.summary || '') + ' ',
             metaNorm: Utils.normVN([cat.title, item.groupName, item.sourceDoc, item.sourceFile].join(' ')),
-            bodyNorm: Utils.normVN(bodyText)
+            metaSearch: ' ' + Utils.normSearch([cat.title, item.groupName, item.sourceDoc, item.sourceFile].join(' ')) + ' ',
+            bodyNorm: Utils.normVN(bodyText),
+            bodySearch: ' ' + Utils.normSearch(bodyText) + ' '
           });
 
           (item.subItems || []).forEach((sub) => {
@@ -269,6 +478,7 @@
               catId: cat.id,
               itemId: item.id,
               subId: sub.id,
+              hasSubs: false,
               catTitle: cat.title,
               parentTitle: item.title,
               title: displayTitle,
@@ -279,11 +489,17 @@
               pageRange: sub.pageRange || item.pageRange || '',
               citation: sub.citation || item.citation || '',
               paragraphs: sub.paragraphs || [],
+              parasSearch: (sub.paragraphs || []).map(p => Utils.normSearch(p)),
               steps: sub.steps || [],
               titleNorm: Utils.normVN(item.title + ' ' + sub.title),
+              ownTitleSearch: ' ' + Utils.normSearch(sub.title) + ' ',
+              titleSearch: ' ' + Utils.normSearch(item.title + ' ' + sub.title) + ' ',
               summaryNorm: Utils.normVN(sub.summary || ''),
+              summarySearch: ' ' + Utils.normSearch(sub.summary || '') + ' ',
               metaNorm: Utils.normVN([cat.title, item.groupName, item.title, sub.sourceDoc || item.sourceDoc, sub.sourceFile || item.sourceFile].join(' ')),
-              bodyNorm: Utils.normVN(subBodyText)
+              metaSearch: ' ' + Utils.normSearch([cat.title, item.groupName, item.title, sub.sourceDoc || item.sourceDoc, sub.sourceFile || item.sourceFile].join(' ')) + ' ',
+              bodyNorm: Utils.normVN(subBodyText),
+              bodySearch: ' ' + Utils.normSearch(subBodyText) + ' '
             });
           });
         });
@@ -332,55 +548,240 @@
     },
 
     /**
-     * Unified high-precision scoring engine used by BOTH Live Search & AI Copilot
+     * Clause-level paragraph relevance scorer (supports synonyms, compound phrases, and explicit Khoản/Mục citations)
+     */
+    scoreParagraph(pRaw, pSearch, analysis) {
+      if (!pRaw || !pSearch) return { score: 0, matchedGroups: 0, isClauseHeading: false, isExplicitClause: false };
+      const trimmed = pRaw.trim();
+      const padded = ' ' + pSearch + ' ';
+      let score = 0;
+      let matchedGroups = 0;
+      let isExplicitClause = false;
+
+      // Explicit Khoản / Mục N match (e.g. "mục 4 điều 7 thông tư 37" -> "4. Trách nhiệm của cán bộ, chiến sĩ...")
+      if (analysis.explicitClause) {
+        const clauseRe = new RegExp('^' + analysis.explicitClause + '\\.\\s+');
+        if (clauseRe.test(trimmed)) {
+          score += 140;
+          isExplicitClause = true;
+        }
+      }
+      if (analysis.explicitPoint) {
+        const ptRe = new RegExp('^' + analysis.explicitPoint + '\\)\\s+', 'i');
+        if (ptRe.test(trimmed)) score += 60;
+      }
+
+      // Match concept groups (any synonym variant satisfies the group!)
+      const groups = analysis.conceptGroups || [];
+      for (let i = 0; i < groups.length; i++) {
+        const grp = groups[i];
+        let hit = false;
+        for (let v = 0; v < grp.variants.length; v++) {
+          if (Utils.hasWholePhrase(padded, grp.variants[v])) {
+            hit = true;
+            break;
+          }
+        }
+        if (hit) {
+          matchedGroups++;
+          score += 10 * (grp.weight || 1);
+        }
+      }
+
+      // Bonus for adjacent compound phrases (e.g. "trach nhiem", "thoi gian", "boi duong")
+      let firstPhrasePos = 9999;
+      (analysis.bonusPhrases || []).forEach((bp) => {
+        const idx = padded.indexOf(' ' + bp + ' ');
+        if (idx !== -1) {
+          score += 18;
+          if (idx < firstPhrasePos) firstPhrasePos = idx;
+        }
+      });
+
+      const isClauseHeading = /^\d+\.\s+/.test(trimmed) || /^[IVX]+\.\s+/.test(trimmed) || /^\d+\.\d+\.?\s+/.test(trimmed);
+
+      // Massive boost when ONE single paragraph matches ALL concept groups!
+      if (groups.length >= 2 && matchedGroups === groups.length) {
+        score += 55;
+        if (isClauseHeading) score += 32;
+        if (isClauseHeading && firstPhrasePos < 35) score += 26;
+      } else if (groups.length === 1 && matchedGroups === 1 && isClauseHeading) {
+        score += 18;
+      } else if (groups.length >= 2 && matchedGroups > 0 && isClauseHeading && matchedGroups >= groups.length - 1) {
+        score += 14;
+      }
+
+      return { score, matchedGroups, isClauseHeading, isExplicitClause };
+    },
+
+    /**
+     * Find owning numbered Khoản/Mục label (legal documents in cat_1)
+     */
+    findOwningClauseLabel(paragraphs, idx, catId) {
+      if (catId !== 'cat_1' || !paragraphs || idx < 0 || idx >= paragraphs.length) return '';
+      const cur = (paragraphs[idx] || '').trim();
+      const mCur = cur.match(/^(\d+)\.\s+/);
+      if (mCur) return `Khoản/Mục ${mCur[1]}`;
+      for (let j = idx - 1; j >= Math.max(0, idx - 15); j--) {
+        const t = (paragraphs[j] || '').trim();
+        const m = t.match(/^(\d+)\.\s+/);
+        if (m) return `Khoản/Mục ${m[1]}`;
+        if (/^[IVX]+\.\s+/.test(t)) break;
+      }
+      return '';
+    },
+
+    /**
+     * Count child paragraphs belonging to a numbered Khoản/Mục heading (tie-breaker for core substantive clauses)
+     */
+    countClauseChildren(paragraphs, headIdx) {
+      if (!paragraphs || headIdx < 0 || headIdx >= paragraphs.length) return 0;
+      if (!/^\d+\.\s+/.test((paragraphs[headIdx] || '').trim())) return 0;
+      let cnt = 0;
+      for (let k = headIdx + 1; k < Math.min(paragraphs.length, headIdx + 16); k++) {
+        const t = (paragraphs[k] || '').trim();
+        if (!t) continue;
+        if (/^\d+\.\s+/.test(t) || /^[IVX]+\.\s+/.test(t)) break;
+        cnt++;
+      }
+      return cnt;
+    },
+
+    /**
+     * Unified Semantic + Clause-Level Scoring Engine used by BOTH Live Search & AI Copilot
      */
     queryIndex(rawQuery, maxResults = 10) {
-      const qNorm = Utils.normVN(rawQuery);
-      if (!qNorm) return [];
-      const tokens = qNorm.split(' ').filter(t => t.length >= 2);
-      const effectiveTokens = tokens.length ? tokens : [qNorm];
+      const analysis = Utils.analyzeQuery(rawQuery);
+      if (!analysis.qSearch) return [];
 
+      const groups = analysis.conceptGroups;
       const scored = [];
+
       this.searchIndex.forEach((entry) => {
         let score = 0;
+        const idStr = ((entry.itemId || '') + ' ' + (entry.subId || '')).toLowerCase();
 
-        // Exact phrase boosts
-        if (entry.titleNorm.includes(qNorm)) score += 30;
-        else if (entry.summaryNorm.includes(qNorm)) score += 16;
-        else if (entry.bodyNorm.includes(qNorm)) score += 14;
+        // 1. Explicit legal/lesson citation matching
+        let explicitHit = false;
+        if (analysis.explicitDoc === 'tt36') {
+          if (idStr.includes('tt36')) { score += 45; explicitHit = true; }
+          else if (analysis.explicitArticle) score -= 20;
+        } else if (analysis.explicitDoc === 'tt37') {
+          if (idStr.includes('tt37')) { score += 45; explicitHit = true; }
+          else if (analysis.explicitArticle) score -= 20;
+        } else if (analysis.explicitDoc === 'cv1974') {
+          if (idStr.includes('cv1974')) { score += 48; explicitHit = true; }
+        }
 
-        // Per-token matching
-        let matchedToks = 0;
-        for (let i = 0; i < effectiveTokens.length; i++) {
-          const tok = effectiveTokens[i];
-          let tokScore = 0;
-          if (entry.titleNorm.includes(tok)) tokScore += 9;
-          if (entry.summaryNorm.includes(tok)) tokScore += 4.5;
-          if (entry.metaNorm.includes(tok)) tokScore += 3;
-          if (entry.bodyNorm.includes(tok)) tokScore += 2.5;
-          if (tokScore > 0) {
-            matchedToks++;
-            score += tokScore;
+        if (analysis.explicitArticle) {
+          const artTarget = `_d${analysis.explicitArticle}`;
+          if ((entry.subId && entry.subId.toLowerCase().endsWith(artTarget)) ||
+              entry.titleSearch.includes(` dieu ${analysis.explicitArticle} `)) {
+            if (!analysis.explicitDoc || idStr.includes(analysis.explicitDoc)) {
+              score += 130;
+              explicitHit = true;
+            }
+          }
+        }
+        if (analysis.explicitForm) {
+          if ((entry.subId && entry.subId.toLowerCase() === `tt37_bm${analysis.explicitForm}`) ||
+              entry.titleSearch.includes(` mau so ${String(analysis.explicitForm).padStart(2, '0')} `) ||
+              entry.titleSearch.includes(` mau so ${analysis.explicitForm} `)) {
+            score += 120;
+            explicitHit = true;
+          }
+        }
+        if (analysis.explicitAnnex) {
+          if (entry.titleSearch.includes(` phu luc ${analysis.explicitAnnex} `)) {
+            score += 95;
+            explicitHit = true;
+          }
+        }
+        if (analysis.explicitLesson) {
+          if (entry.titleSearch.includes(` bai ${analysis.explicitLesson} `)) {
+            score += 55;
+            explicitHit = true;
           }
         }
 
-        // All-tokens coverage bonus
-        if (effectiveTokens.length > 1 && matchedToks === effectiveTokens.length) {
-          score += 12;
+        // 2. Document-level phrase & concept group coverage (with full synonym expansion!)
+        if (entry.titleSearch.includes(' ' + analysis.qSearch + ' ')) score += 42;
+        else if (entry.summarySearch.includes(' ' + analysis.qSearch + ' ')) score += 20;
+        else if (entry.bodySearch.includes(' ' + analysis.qSearch + ' ')) score += 16;
+
+        analysis.bonusPhrases.forEach((bp) => {
+          if (entry.titleSearch.includes(' ' + bp + ' ')) score += 22;
+          else if (entry.bodySearch.includes(' ' + bp + ' ')) score += 10;
+        });
+
+        let matchedDocGroups = 0;
+        let matchedOwnTitleGroups = 0;
+        const ownTitle = entry.ownTitleSearch || entry.titleSearch;
+        for (let i = 0; i < groups.length; i++) {
+          const grp = groups[i];
+          let gScore = 0;
+          let inOwnTitle = false;
+          for (let v = 0; v < grp.variants.length; v++) {
+            const variant = grp.variants[v];
+            if (Utils.hasWholePhrase(ownTitle, variant)) {
+              gScore = Math.max(gScore, 24 * grp.weight);
+              inOwnTitle = true;
+            } else if (Utils.hasWholePhrase(entry.titleSearch, variant)) {
+              gScore = Math.max(gScore, 14 * grp.weight);
+            }
+            if (Utils.hasWholePhrase(entry.summarySearch, variant)) gScore = Math.max(gScore, 7 * grp.weight);
+            if (Utils.hasWholePhrase(entry.metaSearch, variant)) gScore = Math.max(gScore, 4.5 * grp.weight);
+            if (Utils.hasWholePhrase(entry.bodySearch, variant)) gScore = Math.max(gScore, 4 * grp.weight);
+          }
+          if (inOwnTitle) matchedOwnTitleGroups++;
+          if (gScore > 0) {
+            matchedDocGroups++;
+            score += gScore;
+          }
         }
 
-        // Domain intent boosts (safe, uses itemId/subId instead of undefined entry.id!)
-        const idStr = ((entry.itemId || '') + ' ' + (entry.subId || '')).toLowerCase();
-        if ((qNorm.includes('tt36') || qNorm.includes('thong tu 36') || qNorm.includes(' 36')) && idStr.includes('tt36')) score += 14;
-        if ((qNorm.includes('tt37') || qNorm.includes('thong tu 37') || qNorm.includes(' 37')) && idStr.includes('tt37')) score += 14;
-        if (qNorm.includes('1974') && idStr.includes('cv1974')) score += 16;
-        if ((qNorm.includes('11 dong tac') || qNorm.includes('the luc 11')) && idStr.includes('tl_16')) score += 20;
+        if (groups.length > 0 && matchedOwnTitleGroups === groups.length) {
+          score += 28;
+        }
+        if (groups.length > 1 && matchedDocGroups === groups.length) {
+          score += 24;
+        }
 
-        // Prefer leaf articles (subItems) slightly over parent folder wrappers when both match equally
-        if (entry.subId) score += 1.5;
+        // 3. Clause & paragraph-level scoring (finds exact "4. Trách nhiệm của cán bộ, chiến sĩ..." inside Điều 7 TT37!)
+        let bestParaIdx = -1;
+        let bestParaScore = 0;
+        let hasExplicitClauseMatch = false;
+        if ((matchedDocGroups > 0 || explicitHit) && entry.parasSearch && entry.parasSearch.length) {
+          for (let pIdx = 0; pIdx < entry.parasSearch.length; pIdx++) {
+            const pr = this.scoreParagraph(entry.paragraphs[pIdx], entry.parasSearch[pIdx], analysis);
+            if (pr.score > bestParaScore) {
+              bestParaScore = pr.score;
+              bestParaIdx = pIdx;
+              hasExplicitClauseMatch = pr.isExplicitClause;
+            }
+          }
+          // Only award explicit-clause paragraph bonus if the document itself matches the requested doc/article
+          if (analysis.explicitClause && hasExplicitClauseMatch && (analysis.explicitArticle || analysis.explicitDoc) && !explicitHit) {
+            bestParaScore = Math.max(0, bestParaScore - 140);
+          }
+          // Clause-richness tie-breaker: major substantive clauses (e.g. Điều 7 Khoản 4 with a..đ + 90s/180s) win ties cleanly
+          if (bestParaIdx >= 0 && bestParaScore >= 60) {
+            bestParaScore += Math.min(this.countClauseChildren(entry.paragraphs, bestParaIdx), 8) * 1.5;
+          }
+          score += bestParaScore;
+        }
 
-        if (score > 0) {
-          scored.push({ entry, score, matchedToks });
+        // 4. Special tactical intent boosts
+        if ((analysis.qSearch.includes('11 dong tac') || analysis.qSearch.includes('the luc 11')) && idStr.includes('tl_16')) score += 28;
+        if ((analysis.qSearch.includes('cong thuc') || analysis.qSearch.includes('boi duong')) && idStr.includes('tt37_d35')) score += 25;
+
+        // Strongly prefer leaf documents (actual Điều / Bài / Phương tiện) over parent folder wrappers
+        if (entry.subId) score += 6;
+        else if (entry.hasSubs) score -= 12;
+
+        if (score > 0 && (matchedDocGroups > 0 || explicitHit)) {
+          const clauseLabel = bestParaIdx >= 0 ? this.findOwningClauseLabel(entry.paragraphs, bestParaIdx, entry.catId) : '';
+          scored.push({ entry, score, bestParaIdx, bestParaScore, clauseLabel });
         }
       });
 
@@ -389,11 +790,19 @@
       const seen = new Set();
       const results = [];
       for (let i = 0; i < scored.length; i++) {
-        const e = scored[i].entry;
+        const s = scored[i];
+        const e = s.entry;
         const uniq = `${e.catId}|${e.itemId}|${e.subId || ''}`;
         if (!seen.has(uniq)) {
           seen.add(uniq);
-          results.push(e);
+          results.push({
+            ...e,
+            _score: s.score,
+            _bestParaIdx: s.bestParaIdx,
+            _bestParaScore: s.bestParaScore,
+            _matchedClauseLabel: s.clauseLabel,
+            _analysis: analysis
+          });
           if (results.length >= maxResults) break;
         }
       }
@@ -1146,7 +1555,7 @@
           <div class="dashboard-hero">
             <div class="dashboard-hero-main">
               <div class="dashboard-hero-emblem-wrap">
-                <img src="assets/icons/app-logo.png?v=26" alt="Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="dashboard-hero-emblem">
+                <img src="assets/icons/app-logo.png?v=27" alt="Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="dashboard-hero-emblem">
               </div>
               <div class="dashboard-hero-copy">
                 <div class="dashboard-hero-eyebrow"><i class="fa-solid fa-shield-halved"></i> ĐỘI 3 • PHÒNG PC07 • CÔNG AN TỈNH ĐẮK LẮK</div>
@@ -1687,10 +2096,110 @@
       setTimeout(() => this.executeSynthesis(q), 140);
     },
 
+    /**
+     * Extract COMPLETE clause/section blocks around top matching paragraphs:
+     * - When a Khoản/Mục heading (e.g. "4. Trách nhiệm của cán bộ, chiến sĩ...") matches,
+     *   automatically includes ALL child points a), b), c), d), đ) until the next numbered Khoản!
+     * - When a child point matches, walks upward to include its parent Khoản heading for full context.
+     */
+    extractRelevantBlocks(match, analysis) {
+      const paras = match.paragraphs || [];
+      const parasSearch = match.parasSearch || paras.map(p => Utils.normSearch(p));
+      if (!paras.length) return { paragraphs: match.summary ? [match.summary] : [], clauseLabel: '' };
+
+      const scored = [];
+      for (let idx = 0; idx < paras.length; idx++) {
+        const p = paras[idx];
+        if (!p || p.trim().length < 5) continue;
+        const res = Store.scoreParagraph(p, parasSearch[idx], analysis);
+        scored.push({ idx, p, score: res.score, isClauseHeading: res.isClauseHeading, isExplicitClause: res.isExplicitClause });
+      }
+      scored.sort((a, b) => (b.score - a.score) || (a.idx - b.idx));
+
+      const chosenIdxSet = new Set();
+      const maxParas = 18;
+      const isTopClauseStart = (txt) => /^\d+\.\s+/.test(txt.trim()) || /^[IVX]+\.\s+/.test(txt.trim());
+
+      const addClauseBlockFromHeading = (headIdx, limit) => {
+        chosenIdxSet.add(headIdx);
+        for (let k = headIdx + 1; k < paras.length && chosenIdxSet.size < limit; k++) {
+          const nextTxt = (paras[k] || '').trim();
+          if (!nextTxt) continue;
+          if (isTopClauseStart(nextTxt)) break;
+          chosenIdxSet.add(k);
+        }
+      };
+
+      // Pick top anchors (up to 5 distinct clause blocks)
+      const anchors = scored.filter(s => s.score > 0).slice(0, 5);
+      let primaryClauseLabel = match._matchedClauseLabel || '';
+
+      if (anchors.length) {
+        const top = anchors[0];
+        if (top.isExplicitClause || /^\d+\.\s+/.test(top.p.trim())) {
+          // Top match is a numbered Khoản/Mục heading -> extract the ENTIRE clause block (a, b, c, d, đ...)!
+          if (match.catId === 'cat_1') {
+            const mNum = top.p.trim().match(/^(\d+)\.\s+/);
+            if (mNum) primaryClauseLabel = `Khoản/Mục ${mNum[1]}`;
+          }
+          addClauseBlockFromHeading(top.idx, maxParas);
+        } else {
+          // Walk upward to include owning Khoản/Mục heading (and immediate parent point a), b)...) for complete legal context
+          let foundParentPoint = false;
+          for (let up = top.idx - 1; up >= Math.max(0, top.idx - 14); up--) {
+            const upTxt = (paras[up] || '').trim();
+            if (!foundParentPoint && /^[a-zđ]\)\s+/i.test(upTxt)) {
+              chosenIdxSet.add(up);
+              foundParentPoint = true;
+            }
+            if (/^\d+\.\s+/.test(upTxt)) {
+              chosenIdxSet.add(up);
+              if (match.catId === 'cat_1' && !primaryClauseLabel) {
+                const mNum = upTxt.match(/^(\d+)\.\s+/);
+                if (mNum) primaryClauseLabel = `Khoản/Mục ${mNum[1]}`;
+              }
+              break;
+            }
+            if (/^[IVX]+\.\s+/.test(upTxt)) break;
+          }
+          chosenIdxSet.add(top.idx);
+          // Include immediate continuation/sub-bullet lines right after the anchor
+          for (let k = top.idx + 1; k < Math.min(paras.length, top.idx + 5) && chosenIdxSet.size < maxParas; k++) {
+            const nt = (paras[k] || '').trim();
+            if (isTopClauseStart(nt) || /^[a-zđ]\)\s+/i.test(nt)) break;
+            if (/^[\-\+•]\s+/.test(nt) || nt.length > 20) chosenIdxSet.add(k);
+          }
+        }
+
+        // Also include secondary high-scoring anchors (unless we already filled an explicit single-clause request)
+        if (!analysis.explicitClause) {
+          for (let a = 1; a < anchors.length && chosenIdxSet.size < maxParas; a++) {
+            const anc = anchors[a];
+            if (chosenIdxSet.has(anc.idx)) continue;
+            if (anc.score < Math.max(18, top.score * 0.45)) continue;
+            if (/^\d+\.\s+/.test(anc.p.trim()) && chosenIdxSet.size <= 14) {
+              addClauseBlockFromHeading(anc.idx, maxParas);
+            } else {
+              chosenIdxSet.add(anc.idx);
+            }
+          }
+        }
+      } else {
+        // Fallback: first 3 meaningful paragraphs
+        for (let i = 0; i < paras.length && chosenIdxSet.size < 3; i++) {
+          if (paras[i] && paras[i].trim().length > 15) chosenIdxSet.add(i);
+        }
+      }
+
+      const ordered = Array.from(chosenIdxSet).sort((a, b) => a - b).map(i => paras[i]);
+      if (!ordered.length && match.summary) ordered.push(match.summary);
+      return { paragraphs: ordered, clauseLabel: primaryClauseLabel };
+    },
+
     executeSynthesis(query) {
       const D = this.DOM;
+      const analysis = Utils.analyzeQuery(query);
       const topMatches = Store.queryIndex(query, 6);
-      const qTokens = Utils.normVN(query).split(' ').filter(t => t.length >= 2);
       this.currentTopicName = query;
       if (D.topicTitle) D.topicTitle.textContent = `Kết quả tra cứu: "${query}"`;
 
@@ -1699,7 +2208,7 @@
           D.answerBody.innerHTML = `
             <div class="ai-key-box">
               <strong><i class="fa-solid fa-circle-info"></i> Không tìm thấy tài liệu trùng khớp trực tiếp cho "${Utils.escapeHtml(query)}"</strong>
-              <p style="margin-top:6px;">Thử rút gọn từ khóa chính (ví dụ: <em>Thông tư 36</em>, <em>lăng A</em>, <em>băng bó</em>, <em>Lukas</em>, <em>nhà cao tầng</em>, <em>trên cao</em>...).</p>
+              <p style="margin-top:6px;">Thử rút gọn từ khóa chính hoặc viết tắt nghiệp vụ (ví dụ: <em>Trách nhiệm của CBCS</em>, <em>Mục 4 Điều 7 Thông tư 37</em>, <em>Thông tư 36</em>, <em>lăng A</em>, <em>băng bó</em>, <em>Lukas</em>, <em>nhà cao tầng</em>...).</p>
             </div>`;
         }
         if (D.sourcesGrid) D.sourcesGrid.innerHTML = '';
@@ -1709,30 +2218,10 @@
         return;
       }
 
-      // Extract relevant paragraphs per matched document (preserving exact source + page!)
+      // Extract complete clause blocks per matched document (preserving exact source + Khoản/Mục + real print page!)
       const docExtracts = topMatches.map((m) => {
-        const rankedParas = (m.paragraphs || [])
-          .filter(p => p && p.length > 15)
-          .map((p, idx) => {
-            const pNorm = Utils.normVN(p);
-            let hits = 0;
-            qTokens.forEach(tok => { if (pNorm.includes(tok)) hits++; });
-            return { p, hits, idx };
-          })
-          .sort((a, b) => (b.hits - a.hits) || (a.idx - b.idx));
-
-        const chosen = [];
-        const seenP = new Set();
-        for (let i = 0; i < rankedParas.length && chosen.length < 5; i++) {
-          if (rankedParas[i].hits > 0 || chosen.length < 2) {
-            if (!seenP.has(rankedParas[i].p)) {
-              seenP.add(rankedParas[i].p);
-              chosen.push(rankedParas[i].p);
-            }
-          }
-        }
-        if (!chosen.length && m.summary) chosen.push(m.summary);
-        return { match: m, paragraphs: chosen };
+        const ex = this.extractRelevantBlocks(m, analysis);
+        return { match: m, paragraphs: ex.paragraphs, clauseLabel: ex.clauseLabel };
       });
 
       // Collect procedural steps from matched entries
@@ -1752,17 +2241,21 @@
             <i class="fa-solid fa-file-circle-check"></i> CĂN CỨ TÀI LIỆU GỐC &amp; VỊ TRÍ SỐ TRANG CHÍNH XÁC (${topMatches.length} nguồn phù hợp)
           </div>
           <div class="ai-citation-list">
-            ${topMatches.map((m, idx) => `
+            ${docExtracts.map((ex, idx) => {
+              const m = ex.match;
+              const clauseTag = ex.clauseLabel ? ` — <strong style="color:var(--cand-gold);">${Utils.escapeHtml(ex.clauseLabel)}</strong>` : '';
+              return `
               <div class="ai-citation-item" data-ai-cat="${m.catId}" data-ai-item="${m.itemId}" data-ai-sub="${m.subId || ''}" title="Nhấn để mở trực tiếp tài liệu này">
                 <div class="ai-citation-item-title">
                   <i class="fa-solid fa-book-bookmark" style="color:var(--cand-gold);"></i>
-                  <span>[${idx + 1}] ${Utils.escapeHtml(m.sourceDoc || m.catTitle)} — <strong>${Utils.escapeHtml(m.title)}</strong></span>
+                  <span>[${idx + 1}] ${Utils.escapeHtml(m.sourceDoc || m.catTitle)} — <strong>${Utils.escapeHtml(m.title)}</strong>${clauseTag}</span>
                 </div>
                 <div class="ai-citation-item-tags">
                   <span class="ai-source-file-badge"><i class="fa-solid fa-file-lines"></i> ${Utils.escapeHtml(m.sourceFile || 'QUẢN LÝ NGHIỆP VỤ')}</span>
                   <span class="ai-source-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(m.pageRange || 'Toàn văn')}</span>
                 </div>
-              </div>`).join('')}
+              </div>`;
+            }).join('')}
           </div>
         </div>
 
@@ -1770,11 +2263,11 @@
         ${docExtracts.map((ex, idx) => `
           <div class="ai-doc-extract-card">
             <div class="ai-doc-extract-head">
-              <span class="ai-doc-extract-title">[${idx + 1}] ${Utils.escapeHtml(ex.match.title)}</span>
+              <span class="ai-doc-extract-title">[${idx + 1}] ${Utils.escapeHtml(ex.match.title)}${ex.clauseLabel ? ` <em style="color:var(--cand-gold);font-style:normal;">(${Utils.escapeHtml(ex.clauseLabel)})</em>` : ''}</span>
               <span class="ai-source-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(ex.match.sourceFile)} • ${Utils.escapeHtml(ex.match.pageRange || 'Toàn văn')}</span>
             </div>
             <ul>
-              ${ex.paragraphs.map(p => `<li>${Utils.highlightText(p, query)}</li>`).join('')}
+              ${ex.paragraphs.map(p => `<li>${Utils.highlightText(p, analysis)}</li>`).join('')}
             </ul>
           </div>`).join('')}
       `;
@@ -1783,7 +2276,7 @@
         html += `
           <h4><i class="fa-solid fa-person-running" style="color:var(--accent-blue);"></i> Trình tự các bước thực hành / triển khai liên quan:</h4>
           <ol>
-            ${allSteps.slice(0, 10).map(s => `<li><strong>${Utils.escapeHtml(s.title || 'Bước')}:</strong> ${Utils.highlightText(s.content, query)} <em style="color:var(--cand-gold);font-size:12px;">(${Utils.escapeHtml(s.page)})</em></li>`).join('')}
+            ${allSteps.slice(0, 10).map(s => `<li><strong>${Utils.escapeHtml(s.title || 'Bước')}:</strong> ${Utils.highlightText(s.content, analysis)} <em style="color:var(--cand-gold);font-size:12px;">(${Utils.escapeHtml(s.page)})</em></li>`).join('')}
           </ol>`;
       }
 
@@ -1795,9 +2288,9 @@
         `TỪ KHÓA TRA CỨU: ${query.toUpperCase()}\n` +
         `========================================================================\n\n` +
         `I. CĂN CỨ TÀI LIỆU GỐC & SỐ TRANG CHÍNH XÁC:\n` +
-        topMatches.map((m, i) => `  ${i + 1}. ${m.sourceDoc} | ${m.title}\n     Tệp: ${m.sourceFile} | Vị trí: ${m.pageRange}`).join('\n') + `\n\n` +
+        docExtracts.map((ex, i) => `  ${i + 1}. ${ex.match.sourceDoc} | ${ex.match.title}${ex.clauseLabel ? ' (' + ex.clauseLabel + ')' : ''}\n     Tệp: ${ex.match.sourceFile} | Vị trí: ${ex.match.pageRange}`).join('\n') + `\n\n` +
         `II. TOÀN BỘ NỘI DUNG LIÊN QUAN:\n` +
-        docExtracts.map((ex, i) => `\n[${i + 1}] ${ex.match.title} (${ex.match.sourceFile} - ${ex.match.pageRange}):\n- ` + ex.paragraphs.join('\n- ')).join('\n') +
+        docExtracts.map((ex, i) => `\n[${i + 1}] ${ex.match.title}${ex.clauseLabel ? ' — ' + ex.clauseLabel : ''} (${ex.match.sourceFile} - ${ex.match.pageRange}):\n- ` + ex.paragraphs.join('\n- ')).join('\n') +
         (allSteps.length ? `\n\nIII. TRÌNH TỰ THAO TÁC LIÊN QUAN:\n` + allSteps.slice(0, 10).map((s, i) => `${i + 1}. ${s.title}: ${s.content} (${s.page})`).join('\n') : '') +
         `\n\n========================================================================\nĐội 3 - Phòng PC07 - Công an tỉnh Đắk Lắk\n`;
 
@@ -1892,7 +2385,7 @@
         }
 
         const results = Store.queryIndex(q, 10);
-        const qTokens = Utils.normVN(q).split(' ').filter(t => t.length >= 2);
+        const analysis = Utils.analyzeQuery(q);
         this.currentResults = results;
         this.activeIdx = -1;
 
@@ -1909,18 +2402,22 @@
             </div>`;
         } else {
           dropdownBody.innerHTML = results.map((m, idx) => {
-            const snippet = Utils.findBestSnippet(m.paragraphs, m.summary, qTokens);
+            const snippet = Utils.findBestSnippet(m.paragraphs, m.summary, analysis, m._bestParaIdx);
+            const clauseBadge = m._matchedClauseLabel
+              ? `<span class="dropdown-page-badge" style="background:rgba(245,158,11,0.18);color:var(--cand-gold);"><i class="fa-solid fa-scale-balanced"></i> ${Utils.escapeHtml(m._matchedClauseLabel)}</span>`
+              : '';
             return `
               <div class="search-dropdown-item" data-idx="${idx}" data-cat-id="${m.catId}" data-item-id="${m.itemId}" data-sub-id="${m.subId || ''}" role="option">
                 <div class="dropdown-item-top">
                   <span class="dropdown-item-cat"><i class="fa-solid fa-tag"></i> ${Utils.escapeHtml(m.catTitle.split(':')[0])}</span>
                   <div class="dropdown-item-tags">
+                    ${clauseBadge}
                     <span class="dropdown-file-badge"><i class="fa-solid fa-file-lines"></i> ${Utils.escapeHtml(m.sourceFile || 'QUẢN LÝ NGHIỆP VỤ')}</span>
                     <span class="dropdown-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(m.pageRange || 'Toàn văn')}</span>
                   </div>
                 </div>
-                <div class="dropdown-item-title">${Utils.highlightText(m.title, q)}</div>
-                <div class="dropdown-item-snippet">${Utils.highlightText(snippet, q)}</div>
+                <div class="dropdown-item-title">${Utils.highlightText(m.title, analysis)}</div>
+                <div class="dropdown-item-snippet">${Utils.highlightText(snippet, analysis)}</div>
               </div>`;
           }).join('');
         }
@@ -2058,7 +2555,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=14').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=15').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
