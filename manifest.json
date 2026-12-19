@@ -15,25 +15,25 @@
   "categories": ["education", "reference", "utilities"],
   "icons": [
     {
-      "src": "assets/icons/pc07-app-180.png?v=27",
+      "src": "assets/icons/pc07-daklak-180.png?v=29",
       "sizes": "180x180",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icons/pc07-app-192.png?v=27",
+      "src": "assets/icons/pc07-daklak-192.png?v=29",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icons/pc07-app-512.png?v=27",
+      "src": "assets/icons/pc07-daklak-512.png?v=29",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "assets/icons/pc07-app-maskable-512.png?v=27",
+      "src": "assets/icons/pc07-daklak-maskable-512.png?v=29",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -45,14 +45,14 @@
       "short_name": "Trợ lý AI",
       "description": "Hỏi đáp và trích xuất nhanh điều khoản kèm số trang gốc",
       "url": "./index.html#ai",
-      "icons": [{ "src": "assets/icons/pc07-app-192.png?v=27", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/icons/pc07-daklak-192.png?v=29", "sizes": "192x192" }]
     },
     {
       "name": "Tổng quan 8 Chuyên mục",
       "short_name": "Tổng quan",
       "description": "Xem nhanh 8 chuyên mục nghiệp vụ và bài đã lưu",
       "url": "./index.html#home",
-      "icons": [{ "src": "assets/icons/pc07-app-192.png?v=27", "sizes": "192x192" }]
+      "icons": [{ "src": "assets/icons/pc07-daklak-192.png?v=29", "sizes": "192x192" }]
     }
   ]
 }

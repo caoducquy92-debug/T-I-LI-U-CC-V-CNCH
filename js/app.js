@@ -1555,7 +1555,7 @@
           <div class="dashboard-hero">
             <div class="dashboard-hero-main">
               <div class="dashboard-hero-emblem-wrap">
-                <img src="assets/icons/app-logo.png?v=27" alt="Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="dashboard-hero-emblem">
+                <img src="assets/icons/pc07-daklak-logo.png?v=29" alt="Phòng Cảnh sát PCCC và CNCH - Công an tỉnh Đắk Lắk" class="dashboard-hero-emblem">
               </div>
               <div class="dashboard-hero-copy">
                 <div class="dashboard-hero-eyebrow"><i class="fa-solid fa-shield-halved"></i> ĐỘI 3 • PHÒNG PC07 • CÔNG AN TỈNH ĐẮK LẮK</div>
@@ -2555,7 +2555,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=16').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=17').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';

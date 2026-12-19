@@ -8,23 +8,23 @@
  * - Images (assets/images/*.webp, *.svg, *.gif): Cache-First with strict HTTP 200 + image/* validation
  *   -> Never poisons cache with 404 HTML pages or fallback placeholders.
  */
-const APP_CACHE = 'pccc-cnch-core-v16';
-const MEDIA_CACHE = 'pccc-cnch-media-v16';
+const APP_CACHE = 'pccc-cnch-core-v17';
+const MEDIA_CACHE = 'pccc-cnch-media-v17';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './css/style.css?v=27',
-  './js/app.js?v=28',
+  './js/app.js?v=29',
   './js/data.js?v=24',
-  './manifest.json?v=27',
+  './manifest.json?v=29',
   './assets/images/cand_logo.svg?v=23',
   './assets/images/pccc_placeholder.svg',
-  './assets/icons/app-logo.png?v=27',
-  './assets/icons/pc07-app-180.png?v=27',
-  './assets/icons/pc07-app-192.png?v=27',
-  './assets/icons/pc07-app-512.png?v=27',
-  './assets/icons/pc07-app-maskable-512.png?v=27'
+  './assets/icons/pc07-daklak-logo.png?v=29',
+  './assets/icons/pc07-daklak-180.png?v=29',
+  './assets/icons/pc07-daklak-192.png?v=29',
+  './assets/icons/pc07-daklak-512.png?v=29',
+  './assets/icons/pc07-daklak-maskable-512.png?v=29'
 ];
 
 self.addEventListener('install', (event) => {
