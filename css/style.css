@@ -3267,53 +3267,20 @@ body.ios-standalone .sidebar-panel {
   padding-top: var(--safe-top, env(safe-area-inset-top, 0px));
 }
 
-.detected-device-inline {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--cand-gold);
-}
-.detected-device-inline i { font-size: 12px; }
-
-.mobile-offline-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: 10px;
-}
-.offline-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent-green);
-  box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
-}
-
-.install-guide-details {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 10px 13px;
-}
-.install-guide-details summary {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: var(--text-secondary);
-  cursor: pointer;
-  list-style: none;
+.detected-device-badge {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
 }
-.install-guide-details summary::-webkit-details-marker { display: none; }
-.install-guide-details summary i { color: var(--accent-blue); }
-body.pwa-standalone .install-guide-details { display: none; }
+.detected-device-badge i { color: var(--accent-blue); font-size: 14px; flex-shrink: 0; }
 
 @media (max-width: 768px) {
   :root {
@@ -3451,8 +3418,6 @@ body.pwa-standalone .install-guide-details { display: none; }
     font-size: 15px;
     flex-shrink: 0;
   }
-
-  .ai-badge-label { display: none; }
 
   .ai-modal-title {
     font-size: 14px;

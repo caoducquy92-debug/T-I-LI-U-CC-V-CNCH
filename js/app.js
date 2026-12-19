@@ -2987,11 +2987,11 @@
       body.classList.remove('device-compact', 'device-standard', 'device-large', 'device-desktop');
       body.classList.add(`device-${p.tier}`);
 
-      // Clean minimal device label (e.g. just "iPhone 17 Pro" — no redundant verbose text!)
+      // Clean minimal device label (e.g. "iPhone 17 Pro" — without "Tự động tối ưu cho...")
       const badge = document.getElementById('detectedDeviceBadge');
       if (badge) {
         const iconCls = p.isIOS ? 'fa-brands fa-apple' : (p.isAndroid ? 'fa-brands fa-android' : 'fa-solid fa-mobile-screen-button');
-        badge.innerHTML = `<i class="${iconCls}"></i> <span>${Utils.escapeHtml(p.modelName)}</span>`;
+        badge.innerHTML = `<i class="${iconCls}"></i> <span>${Utils.escapeHtml(p.modelName)} (${winW}×${winH})</span>`;
       }
     }
   };
@@ -3053,10 +3053,10 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=22').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=23').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
-            if (st) st.textContent = 'Sẵn sàng Offline';
+            if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
           }).catch(() => {});
         });
       }
@@ -3176,8 +3176,8 @@
           }
           if (navigator.clipboard) {
             await navigator.clipboard.writeText(shareUrl);
-            btnShare.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép';
-            setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ'; }, 2200);
+            btnShare.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép link gửi nhóm!';
+            setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội'; }, 2200);
           }
         });
       }
