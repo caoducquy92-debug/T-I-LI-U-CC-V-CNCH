@@ -3287,12 +3287,21 @@ body.ios-standalone .sidebar-panel {
     --mobile-nav-height: 54px;
   }
 
-  /* Lock mobile app shell strictly to real viewport (inset: 0 / height: 100%) so bottom nav NEVER slides off-screen! */
-  html, body {
+  /* Lock mobile app shell safely: keep html non-fixed (avoids iOS 18+ flex collapse) and lock body strictly to real viewport */
+  html {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg-main);
+  }
+  body {
     position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     overscroll-behavior: none;
     background: var(--bg-main);
@@ -3301,10 +3310,17 @@ body.ios-standalone .sidebar-panel {
   .app-footer-bar { display: none; }
 
   .app-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
     padding-bottom: calc(var(--mobile-nav-height) + var(--safe-bottom-compact, 0px));
   }
 
   .content-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: contain;
     touch-action: pan-y;

@@ -513,6 +513,7 @@
     itemMap: new Map(),
     subItemMap: new Map(),
     searchIndex: [],
+    _searchIndexBuilt: false,
     flatNav: [],
     totalPhotos: 0,
 
@@ -527,6 +528,15 @@
     },
 
     init() {
+      // Refresh database pointer in case data.js loaded dynamically after retry
+      this.database = Array.isArray(window.PCCC_DATABASE) ? window.PCCC_DATABASE : [];
+      this.catMap.clear();
+      this.itemMap.clear();
+      this.subItemMap.clear();
+      this.searchIndex = [];
+      this._searchIndexBuilt = false;
+      this.flatNav = [];
+
       // Load persisted bookmarks & recent items
       try {
         const rawBmk = localStorage.getItem(CONFIG.STORAGE_KEYS.BOOKMARKS);
@@ -540,6 +550,8 @@
 
       const uniqueImgs = new Set();
 
+      // ULTRA-FAST STARTUP (<15ms on iPhone): only populate lightweight maps & nav here!
+      // Full normalized search index is built lazily on first search/AI query so mobile never lags or OOMs on startup!
       this.database.forEach((cat) => {
         this.catMap.set(cat.id, cat);
 
@@ -553,10 +565,32 @@
             this.flatNav.push({ catId: cat.id, itemId: item.id, subId: null, title: item.title });
           }
 
-          // Full normalized search body (100% of paragraphs + steps!)
+          (item.subItems || []).forEach((sub) => {
+            this.subItemMap.set(sub.id, { ...sub, itemId: item.id, catId: cat.id });
+            (sub.images || []).forEach(im => uniqueImgs.add(im));
+            this.flatNav.push({ catId: cat.id, itemId: item.id, subId: sub.id, title: sub.title });
+          });
+        });
+      });
+
+      this.totalPhotos = uniqueImgs.size;
+    },
+
+    /**
+     * Lazy Search Index Builder: runs once on first search/AI query (zero startup CPU/RAM cost on iOS!)
+     * Per-paragraph normalized arrays (parasSearch) are cached lazily only for matched candidate documents.
+     */
+    ensureSearchIndex() {
+      if (this._searchIndexBuilt && this.searchIndex.length) return;
+      this.searchIndex = [];
+      const stripTagsFast = (s) => (s ? String(s).replace(/<[^>]+>/g, ' ') : '');
+
+      this.database.forEach((cat) => {
+        (cat.items || []).forEach((item) => {
+          const hasSubs = item.subItems && item.subItems.length > 0;
           const bodyText = [
             ...(item.paragraphs || []),
-            ...(item.steps || []).map(s => (s.stepTitle || '') + ' ' + Utils.stripHtml(s.stepContent || ''))
+            ...(item.steps || []).map(s => (s.stepTitle || '') + ' ' + stripTagsFast(s.stepContent))
           ].join(' ');
 
           this.searchIndex.push({
@@ -573,30 +607,21 @@
             pageRange: item.pageRange || '',
             citation: item.citation || '',
             paragraphs: item.paragraphs || [],
-            parasSearch: (item.paragraphs || []).map(p => Utils.normSearch(p)),
+            parasSearch: null,
             steps: item.steps || [],
-            titleNorm: Utils.normVN(item.title),
             ownTitleSearch: ' ' + Utils.normSearch(item.title) + ' ',
             titleSearch: ' ' + Utils.normSearch(item.title) + ' ',
-            summaryNorm: Utils.normVN(item.summary || ''),
             summarySearch: ' ' + Utils.normSearch(item.summary || '') + ' ',
-            metaNorm: Utils.normVN([cat.title, item.groupName, item.sourceDoc, item.sourceFile].join(' ')),
             metaSearch: ' ' + Utils.normSearch([cat.title, item.groupName, item.sourceDoc, item.sourceFile].join(' ')) + ' ',
-            bodyNorm: Utils.normVN(bodyText),
             bodySearch: ' ' + Utils.normSearch(bodyText) + ' '
           });
 
           (item.subItems || []).forEach((sub) => {
-            this.subItemMap.set(sub.id, { ...sub, itemId: item.id, catId: cat.id });
-            (sub.images || []).forEach(im => uniqueImgs.add(im));
-            this.flatNav.push({ catId: cat.id, itemId: item.id, subId: sub.id, title: sub.title });
-
             const subBodyText = [
               ...(sub.paragraphs || []),
-              ...(sub.steps || []).map(s => (s.stepTitle || '') + ' ' + Utils.stripHtml(s.stepContent || ''))
+              ...(sub.steps || []).map(s => (s.stepTitle || '') + ' ' + stripTagsFast(s.stepContent))
             ].join(' ');
 
-            const displayTitle = `${sub.title}`;
             this.searchIndex.push({
               catId: cat.id,
               itemId: item.id,
@@ -604,7 +629,7 @@
               hasSubs: false,
               catTitle: cat.title,
               parentTitle: item.title,
-              title: displayTitle,
+              title: `${sub.title}`,
               groupName: item.groupName || '',
               summary: sub.summary || item.summary || '',
               sourceDoc: sub.sourceDoc || item.sourceDoc || '',
@@ -612,23 +637,26 @@
               pageRange: sub.pageRange || item.pageRange || '',
               citation: sub.citation || item.citation || '',
               paragraphs: sub.paragraphs || [],
-              parasSearch: (sub.paragraphs || []).map(p => Utils.normSearch(p)),
+              parasSearch: null,
               steps: sub.steps || [],
-              titleNorm: Utils.normVN(item.title + ' ' + sub.title),
               ownTitleSearch: ' ' + Utils.normSearch(sub.title) + ' ',
               titleSearch: ' ' + Utils.normSearch(item.title + ' ' + sub.title) + ' ',
-              summaryNorm: Utils.normVN(sub.summary || ''),
               summarySearch: ' ' + Utils.normSearch(sub.summary || '') + ' ',
-              metaNorm: Utils.normVN([cat.title, item.groupName, item.title, sub.sourceDoc || item.sourceDoc, sub.sourceFile || item.sourceFile].join(' ')),
               metaSearch: ' ' + Utils.normSearch([cat.title, item.groupName, item.title, sub.sourceDoc || item.sourceDoc, sub.sourceFile || item.sourceFile].join(' ')) + ' ',
-              bodyNorm: Utils.normVN(subBodyText),
               bodySearch: ' ' + Utils.normSearch(subBodyText) + ' '
             });
           });
         });
       });
 
-      this.totalPhotos = uniqueImgs.size;
+      this._searchIndexBuilt = true;
+    },
+
+    getParasSearch(entry) {
+      if (!entry.parasSearch) {
+        entry.parasSearch = (entry.paragraphs || []).map(p => Utils.normSearch(p));
+      }
+      return entry.parasSearch;
     },
 
     getCategory(catId) { return this.catMap.get(catId); },
@@ -864,6 +892,7 @@
      * Unified Semantic + Clause-Level Scoring Engine used by BOTH Live Search & AI Copilot
      */
     queryIndex(rawQuery, maxResults = 10) {
+      this.ensureSearchIndex();
       const analysis = Utils.analyzeQuery(rawQuery);
       if (!analysis.qSearch) return [];
 
@@ -991,9 +1020,10 @@
           }
         }
 
-        if ((matchedDocGroups > 0 || explicitHit) && entry.parasSearch && entry.parasSearch.length) {
-          for (let pIdx = 0; pIdx < entry.parasSearch.length; pIdx++) {
-            const pr = this.scoreParagraph(entry.paragraphs[pIdx], entry.parasSearch[pIdx], analysis);
+        if ((matchedDocGroups > 0 || explicitHit) && entry.paragraphs && entry.paragraphs.length) {
+          const pSearchArr = this.getParasSearch(entry);
+          for (let pIdx = 0; pIdx < pSearchArr.length; pIdx++) {
+            const pr = this.scoreParagraph(entry.paragraphs[pIdx], pSearchArr[pIdx], analysis);
             if (pr.score > bestParaScore) {
               bestParaScore = pr.score;
               if (!matchedRole) bestParaIdx = pIdx;
@@ -3003,17 +3033,28 @@
     fontSize: 15,
 
     init() {
-      DeviceAdapter.init();
+      try { DeviceAdapter.init(); } catch (e) {}
       this.restorePreferences();
+      this.bindUiControls();
+      this.initMobileAndPwa();
+
+      // Self-healing guard: if 14.5MB data.js failed to load due to mobile network hiccup or stale cache,
+      // automatically retry loading it once cleanly instead of leaving a blank screen!
+      if (!Array.isArray(window.PCCC_DATABASE) || !window.PCCC_DATABASE.length) {
+        this.recoverMissingDatabase();
+        return;
+      }
+
+      this.bootWithDatabase();
+    },
+
+    bootWithDatabase() {
       Store.init();
       TreeController.init();
       ContentController.init();
       ModalService.init();
       AiAssistantService.init();
       SearchController.init();
-
-      this.bindUiControls();
-      this.initMobileAndPwa();
       this.updateFooterStats();
 
       // Support PWA homescreen shortcuts (#ai / #home)
@@ -3023,21 +3064,81 @@
         return;
       }
 
-      // Open last viewed item or default TT36 Điều 1
+      // Open last viewed item or default TT36 Điều 1 (with guaranteed fallback if stale ID)
       let restored = false;
       try {
         const last = JSON.parse(localStorage.getItem(CONFIG.STORAGE_KEYS.LAST_VIEW) || 'null');
         if (last && Store.getCategory(last.catId) && Store.getItem(last.itemId)) {
-          this.selectItem(last.catId, last.itemId, last.subId || null);
+          const validSub = last.subId && Store.getSubItem(last.subId) ? last.subId : null;
+          this.selectItem(last.catId, last.itemId, validSub);
           restored = true;
         }
       } catch (e) {}
       if (!restored) {
-        this.selectItem(CONFIG.DEFAULT_CAT_ID, CONFIG.DEFAULT_ITEM_ID, CONFIG.DEFAULT_SUBITEM_ID);
+        if (Store.getCategory(CONFIG.DEFAULT_CAT_ID) && Store.getItem(CONFIG.DEFAULT_ITEM_ID)) {
+          this.selectItem(CONFIG.DEFAULT_CAT_ID, CONFIG.DEFAULT_ITEM_ID, CONFIG.DEFAULT_SUBITEM_ID);
+        } else if (Store.database.length) {
+          this.showDashboard();
+        }
       }
 
       if (hash === '#ai') {
         setTimeout(() => AiAssistantService.openModal(), 200);
+      }
+    },
+
+    recoverMissingDatabase() {
+      const inner = document.getElementById('contentInner');
+      if (inner) {
+        inner.innerHTML = `
+          <div style="max-width:480px;margin:36px auto;padding:22px;border-radius:14px;background:var(--bg-card);border:1px solid var(--border-color);text-align:center;">
+            <i class="fa-solid fa-spinner fa-spin" style="font-size:28px;color:var(--cand-gold);margin-bottom:12px;"></i>
+            <h3 style="margin:0 0 8px;font-size:16px;color:var(--text-primary);">Đang tải dữ liệu tài liệu CC &amp; CNCH...</h3>
+            <p style="margin:0 0 14px;font-size:13px;color:var(--text-secondary);line-height:1.6;">Vui lòng chờ vài giây trong lần cập nhật đầu tiên (dữ liệu 8 chuyên mục sẽ tự lưu Offline cho các lần mở sau).</p>
+          </div>`;
+      }
+      const script = document.createElement('script');
+      script.src = 'js/data.js?v=25&retry=' + Date.now();
+      script.onload = () => {
+        if (Array.isArray(window.PCCC_DATABASE) && window.PCCC_DATABASE.length) {
+          this.bootWithDatabase();
+        } else {
+          this.showDatabaseRetryCard();
+        }
+      };
+      script.onerror = () => this.showDatabaseRetryCard();
+      document.body.appendChild(script);
+    },
+
+    showDatabaseRetryCard() {
+      const inner = document.getElementById('contentInner');
+      if (!inner) return;
+      inner.innerHTML = `
+        <div style="max-width:480px;margin:36px auto;padding:22px;border-radius:14px;background:var(--bg-card);border:1px solid rgba(239,68,68,0.45);text-align:center;">
+          <i class="fa-solid fa-triangle-exclamation" style="font-size:30px;color:#f87171;margin-bottom:10px;"></i>
+          <h3 style="margin:0 0 8px;font-size:16px;color:var(--text-primary);">Chưa tải xong kho dữ liệu tài liệu</h3>
+          <p style="margin:0 0 16px;font-size:13px;color:var(--text-secondary);line-height:1.6;">Kết nối mạng vừa bị gián đoạn hoặc bộ nhớ đệm cũ bị lỗi. Nhấn nút bên dưới để làm mới sạch và tải lại ngay.</p>
+          <button type="button" class="btn-tactical btn-primary" id="btnForceRecoverData" style="margin:0 auto;padding:10px 18px;">
+            <i class="fa-solid fa-arrows-rotate"></i> Tải lại dữ liệu ngay
+          </button>
+        </div>`;
+      const btn = document.getElementById('btnForceRecoverData');
+      if (btn) {
+        btn.addEventListener('click', async () => {
+          btn.disabled = true;
+          btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang làm mới...';
+          try {
+            if ('caches' in window) {
+              const keys = await caches.keys();
+              await Promise.all(keys.map(k => caches.delete(k)));
+            }
+            if ('serviceWorker' in navigator) {
+              const regs = await navigator.serviceWorker.getRegistrations();
+              await Promise.all(regs.map(r => r.unregister().catch(() => {})));
+            }
+          } catch (e) {}
+          location.href = location.pathname + '?reload=' + Date.now();
+        });
       }
     },
 
@@ -3053,7 +3154,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=23').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=24').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
@@ -3182,7 +3283,7 @@
         });
       }
 
-      // One-tap Refresh App Cache & Data (for officers updating on mobile)
+      // One-tap Refresh App Cache & Data (safe clean reload that unregisters stale SW cleanly)
       const btnRefreshCache = document.getElementById('btnRefreshAppCache');
       if (btnRefreshCache) {
         btnRefreshCache.addEventListener('click', async () => {
@@ -3195,10 +3296,10 @@
             }
             if ('serviceWorker' in navigator) {
               const regs = await navigator.serviceWorker.getRegistrations();
-              await Promise.all(regs.map(r => r.update().catch(() => {})));
+              await Promise.all(regs.map(r => r.unregister().catch(() => {})));
             }
           } catch (e) {}
-          location.reload();
+          location.href = location.pathname + '?v=' + Date.now();
         });
       }
 

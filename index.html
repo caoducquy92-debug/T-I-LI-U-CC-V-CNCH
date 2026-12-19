@@ -24,7 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Application CSS -->
-  <link rel="stylesheet" href="css/style.css?v=35">
+  <link rel="stylesheet" href="css/style.css?v=36">
 </head>
 <body>
 
@@ -148,7 +148,12 @@
       <div class="reading-progress-track">
         <div class="reading-progress-bar" id="readingProgressBar"></div>
       </div>
-      <div id="contentInner"></div>
+      <div id="contentInner">
+        <div style="max-width:460px;margin:48px auto;padding:24px;border-radius:14px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.18);text-align:center;">
+          <i class="fa-solid fa-spinner fa-spin" style="font-size:26px;color:#f59e0b;margin-bottom:10px;"></i>
+          <div style="font-size:15px;font-weight:700;color:#f8fafc;">Đang mở kho tài liệu CC &amp; CNCH...</div>
+        </div>
+      </div>
 
       <!-- Compact Floating Reading Toolbar (Font +/-, Theme Light/Dark, Back-to-Top) -->
       <div class="floating-reader-dock" id="floatingReaderDock" aria-label="Thanh công cụ hỗ trợ đọc nhanh">
@@ -437,6 +442,6 @@
 
   <!-- Application Scripts -->
   <script src="js/data.js?v=25"></script>
-  <script src="js/app.js?v=35"></script>
+  <script src="js/app.js?v=36"></script>
 </body>
 </html>
