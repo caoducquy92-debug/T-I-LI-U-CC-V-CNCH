@@ -2887,54 +2887,54 @@
 
       if (isIPhone) {
         if (sw >= 436 && sh >= 948) {
-          modelName = 'iPhone 16 / 17 Pro Max';
+          modelName = 'iPhone 17 Pro Max';
           fallbackTop = 62;
           hasHomeIndicator = true;
         } else if (sw >= 398 && sh >= 868) {
-          modelName = 'iPhone 16 / 17 Pro';
+          modelName = 'iPhone 17 Pro';
           fallbackTop = 62;
           hasHomeIndicator = true;
         } else if (sw >= 428 && sh >= 930) {
-          modelName = 'iPhone 14 / 15 / 16 Pro Max';
+          modelName = 'iPhone Pro Max';
           fallbackTop = 59;
           hasHomeIndicator = true;
         } else if (sw >= 392 && sh >= 850) {
-          modelName = 'iPhone 14 Pro / 15 / 16';
+          modelName = 'iPhone 15 / 16';
           fallbackTop = 59;
           hasHomeIndicator = true;
         } else if (sw >= 426 && sh >= 920) {
-          modelName = 'iPhone 12 / 13 Pro Max / 14 Plus';
+          modelName = 'iPhone Plus / Pro Max';
           fallbackTop = 47;
           hasHomeIndicator = true;
         } else if (sw >= 388 && sh >= 840) {
-          modelName = 'iPhone 12 / 13 / 14 / 16e';
+          modelName = 'iPhone 13 / 14';
           fallbackTop = 47;
           hasHomeIndicator = true;
         } else if (sw >= 412 && sh >= 890) {
-          modelName = 'iPhone XR / 11 / XS Max';
+          modelName = 'iPhone XR / 11';
           fallbackTop = 48;
           hasHomeIndicator = true;
         } else if (sw >= 374 && sh >= 810) {
-          modelName = 'iPhone X / XS / 11 Pro / mini';
+          modelName = 'iPhone X / XS / mini';
           fallbackTop = 47;
           hasHomeIndicator = true;
         } else {
-          modelName = 'iPhone SE / Màn hình nhỏ';
+          modelName = 'iPhone SE';
           fallbackTop = 20;
           hasHomeIndicator = false;
         }
       } else if (isIPad) {
-        modelName = `iPad (${sw}×${sh})`;
+        modelName = 'iPad';
         fallbackTop = 24;
         hasHomeIndicator = true;
       } else if (isAndroid) {
         const mAndroid = ua.match(/Android\s+[\d\.]+;\s*([^\);]+)/i);
         const rawModel = mAndroid ? mAndroid[1].replace(/\s*Build\/.*$/i, '').trim() : '';
-        modelName = (rawModel && rawModel.toUpperCase() !== 'K') ? `Android (${rawModel})` : `Điện thoại Android (${sw}×${sh})`;
+        modelName = (rawModel && rawModel.toUpperCase() !== 'K') ? rawModel : 'Android';
         fallbackTop = 0;
         hasHomeIndicator = false;
       } else if (window.innerWidth <= 768) {
-        modelName = 'Màn hình Di động';
+        modelName = 'Di động';
       }
 
       const vw = window.innerWidth || sw;
@@ -2997,11 +2997,11 @@
       body.classList.remove('device-compact', 'device-standard', 'device-large', 'device-desktop');
       body.classList.add(`device-${p.tier}`);
 
-      // Update live detected device badge in Cài App modal
+      // Clean minimal device label (e.g. just "iPhone 17 Pro" — no redundant verbose text!)
       const badge = document.getElementById('detectedDeviceBadge');
       if (badge) {
-        const modeTxt = p.isStandalone ? 'App toàn màn hình Edge-to-Edge' : (p.isIOS || p.isAndroid || winW <= 768 ? 'Chế độ Di động tối ưu' : 'Màn hình máy tính');
-        badge.innerHTML = `<i class="fa-solid fa-mobile-screen-button"></i> <span>Tự động tối ưu cho: <strong>${Utils.escapeHtml(p.modelName)}</strong> (${winW}×${appH} • ${modeTxt})</span>`;
+        const iconCls = p.isIOS ? 'fa-brands fa-apple' : (p.isAndroid ? 'fa-brands fa-android' : 'fa-solid fa-mobile-screen-button');
+        badge.innerHTML = `<i class="${iconCls}"></i> <span>${Utils.escapeHtml(p.modelName)}</span>`;
       }
     }
   };
@@ -3063,10 +3063,10 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=20').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=21').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
-            if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
+            if (st) st.textContent = 'Sẵn sàng Offline';
           }).catch(() => {});
         });
       }
@@ -3186,8 +3186,8 @@
           }
           if (navigator.clipboard) {
             await navigator.clipboard.writeText(shareUrl);
-            btnShare.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép link gửi nhóm!';
-            setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội'; }, 2200);
+            btnShare.innerHTML = '<i class="fa-solid fa-check"></i> Đã sao chép';
+            setTimeout(() => { btnShare.innerHTML = '<i class="fa-solid fa-share-nodes"></i> Chia sẻ'; }, 2200);
           }
         });
       }

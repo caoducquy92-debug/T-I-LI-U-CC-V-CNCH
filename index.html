@@ -24,7 +24,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
   <!-- Application CSS -->
-  <link rel="stylesheet" href="css/style.css?v=32">
+  <link rel="stylesheet" href="css/style.css?v=33">
 </head>
 <body>
 
@@ -215,76 +215,73 @@
       <span>Trợ lý AI</span>
     </button>
     <button class="mob-tab-btn" id="mobTabApp" type="button">
-      <i class="fa-solid fa-mobile-screen-button"></i>
-      <span>Cài App</span>
+      <i class="fa-solid fa-sliders"></i>
+      <span>Tùy chỉnh</span>
     </button>
   </nav>
 
-  <!-- 4. MOBILE APP INSTALL, OFFLINE STATUS & QUICK SETTINGS MODAL -->
-  <div class="modal-overlay" id="mobileAppModal" role="dialog" aria-modal="true" aria-label="Cài đặt ứng dụng trên điện thoại & Tùy chỉnh">
+  <!-- 4. MOBILE QUICK SETTINGS & INSTALL SHEET (CLEAN MINIMALIST) -->
+  <div class="modal-overlay" id="mobileAppModal" role="dialog" aria-modal="true" aria-label="Tùy chỉnh ứng dụng">
     <div class="mobile-sheet-card">
       <div class="player-header">
-        <div style="display:flex;align-items:center;gap:11px;">
-          <img src="assets/icons/pc07-daklak-180.png?v=29" alt="Logo Ứng dụng PC07 Đắk Lắk" style="width:44px;height:44px;border-radius:11px;border:1px solid var(--border-strong);box-shadow:0 4px 12px rgba(0,0,0,0.35);">
-          <div>
-            <div class="player-step-eyebrow">Ứng dụng Di động Pro V10 (iOS &amp; Android)</div>
-            <h3 class="player-title">Cài đặt &amp; Tùy chỉnh trên Điện thoại</h3>
+        <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+          <img src="assets/icons/pc07-daklak-180.png?v=29" alt="Logo PC07 Đắk Lắk" style="width:42px;height:42px;border-radius:10px;border:1px solid var(--border-strong);flex-shrink:0;">
+          <div style="min-width:0;">
+            <h3 class="player-title" style="margin:0;">TÀI LIỆU CC VÀ CNCH</h3>
+            <div class="detected-device-inline" id="detectedDeviceBadge">
+              <i class="fa-solid fa-mobile-screen-button"></i>
+              <span>Di động</span>
+            </div>
           </div>
         </div>
         <button class="modal-close-btn" id="mobileModalClose" title="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="mobile-sheet-body">
-        <!-- Live Auto-Detected Device Profile Badge -->
-        <div class="detected-device-badge" id="detectedDeviceBadge">
-          <i class="fa-solid fa-mobile-screen-button"></i>
-          <span>Đang tự động nhận diện kích thước màn hình thiết bị...</span>
-        </div>
-        <!-- Quick Display Controls for Mobile -->
+        <!-- Quick Display Controls -->
         <div class="mobile-quick-row">
           <button class="btn-tactical" id="mobBtnTheme" type="button" style="flex:1;justify-content:center;">
-            <i class="fa-solid fa-circle-half-stroke"></i> <span>Đổi Sáng / Tối</span>
+            <i class="fa-solid fa-circle-half-stroke"></i> <span>Sáng / Tối</span>
           </button>
           <button class="btn-tactical" id="mobBtnFontDec" type="button">A-</button>
           <button class="btn-tactical" id="mobBtnFontInc" type="button">A+</button>
         </div>
 
-        <!-- Team Share & Native Install Button -->
+        <!-- Compact Actions -->
         <div class="mobile-action-banner">
-          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-            <i class="fa-solid fa-wifi" style="color:var(--accent-green);"></i>
-            <strong id="offlineStatusText" style="font-size:13px;color:var(--text-primary);">Hỗ trợ lưu bộ nhớ Offline tra cứu không cần mạng</strong>
+          <div class="mobile-offline-pill">
+            <span class="offline-dot"></span>
+            <span id="offlineStatusText">Sẵn sàng Offline</span>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn-tactical btn-primary" id="btnPwaInstall" type="button" style="display:none;flex:1;justify-content:center;">
-              <i class="fa-solid fa-download"></i> Cài App ngay (1 chạm)
+            <button class="btn-tactical btn-primary" id="btnPwaInstall" type="button" style="display:none;width:100%;justify-content:center;">
+              <i class="fa-solid fa-download"></i> Cài vào màn hình chính
             </button>
             <button class="btn-tactical btn-ai-launcher" id="btnShareTeam" type="button" style="flex:1;justify-content:center;">
-              <i class="fa-solid fa-share-nodes"></i> Chia sẻ link cho đồng đội
+              <i class="fa-solid fa-share-nodes"></i> Chia sẻ
             </button>
-            <button class="btn-tactical" id="btnRefreshAppCache" type="button" style="width:100%;justify-content:center;">
-              <i class="fa-solid fa-arrows-rotate"></i> Cập nhật phiên bản &amp; dữ liệu mới nhất
+            <button class="btn-tactical" id="btnRefreshAppCache" type="button" style="flex:1;justify-content:center;">
+              <i class="fa-solid fa-arrows-rotate"></i> Cập nhật
             </button>
           </div>
         </div>
 
-        <!-- iPhone Safari 3-Step Guide -->
-        <div class="install-guide-box">
-          <h4><i class="fa-brands fa-apple"></i> Cài miễn phí lên màn hình chính iPhone (Không hết hạn)</h4>
-          <ol>
-            <li>Mở đường link ứng dụng bằng trình duyệt <strong>Safari</strong> trên iPhone.</li>
-            <li>Nhấn nút <strong>Chia sẻ</strong> <i class="fa-solid fa-arrow-up-from-bracket" style="color:var(--accent-blue);"></i> ở thanh dưới cùng Safari.</li>
-            <li>Chọn <strong>“Thêm vào MH chính” (Add to Home Screen)</strong> → Nhấn <strong>Thêm</strong>. Ứng dụng sẽ có biểu tượng riêng, chạy toàn màn hình và tra cứu <strong>Offline 100%</strong>!</li>
-          </ol>
-        </div>
-
-        <!-- Android Chrome Guide -->
-        <div class="install-guide-box">
-          <h4><i class="fa-brands fa-android" style="color:var(--accent-green);"></i> Cài trên điện thoại Android</h4>
-          <ol>
-            <li>Mở bằng <strong>Google Chrome</strong> → Nhấn nút <strong>Cài App ngay</strong> (hoặc dấu <strong>⋮</strong> góc trên phải).</li>
-            <li>Chọn <strong>“Cài đặt ứng dụng” / “Thêm vào màn hình chính”</strong>.</li>
-          </ol>
-        </div>
+        <!-- Collapsible Install Guide (automatically hidden once installed as Standalone App) -->
+        <details class="install-guide-details" id="installGuideDetails">
+          <summary><i class="fa-solid fa-circle-question"></i> Hướng dẫn thêm vào màn hình chính</summary>
+          <div class="install-guide-box" style="margin-top:8px;">
+            <h4><i class="fa-brands fa-apple"></i> iPhone (Safari)</h4>
+            <ol>
+              <li>Mở link bằng <strong>Safari</strong> → Nhấn <strong>Chia sẻ</strong> <i class="fa-solid fa-arrow-up-from-bracket" style="color:var(--accent-blue);"></i>.</li>
+              <li>Chọn <strong>Thêm vào MH chính</strong> → Nhấn <strong>Thêm</strong>.</li>
+            </ol>
+          </div>
+          <div class="install-guide-box" style="margin-top:8px;">
+            <h4><i class="fa-brands fa-android" style="color:var(--accent-green);"></i> Android (Chrome)</h4>
+            <ol>
+              <li>Mở bằng <strong>Chrome</strong> → Nhấn dấu <strong>⋮</strong> → <strong>Cài đặt ứng dụng</strong>.</li>
+            </ol>
+          </div>
+        </details>
       </div>
     </div>
   </div>
@@ -437,6 +434,6 @@
 
   <!-- Application Scripts -->
   <script src="js/data.js?v=25"></script>
-  <script src="js/app.js?v=32"></script>
+  <script src="js/app.js?v=33"></script>
 </body>
 </html>
