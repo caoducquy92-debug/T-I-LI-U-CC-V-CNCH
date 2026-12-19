@@ -1,5 +1,5 @@
 /**
- * TÀI LIỆU CC VÀ CNCH — Pro Tactical Knowledge & Semantic AI Retrieval Engine (V8)
+ * TÀI LIỆU CC VÀ CNCH — Pro Tactical Knowledge & Role-Aware AI Retrieval Engine (V9)
  * Đội 3 - Phòng PC07 - Công an tỉnh Đắk Lắk
  * Bản quyền: Quý Cao - Đội 3 - PC07 Đắk Lắk
  */
@@ -134,10 +134,11 @@
     },
 
     /**
-     * Deep Vietnamese PCCC/CNCH Query Analyzer:
+     * Deep Vietnamese PCCC/CNCH Query Analyzer (V9):
      * - Parses explicit legal citations (Thông tư 36/37, Điều M, Khoản/Mục N, Điểm x, Phụ lục, Mẫu số, Bài)
+     * - Parses tactical formation roles (số 1..6, 1A/2A, chiến sĩ số N, tổ trưởng, tiểu đội trưởng, lái xe, trinh sát)
+     * - Preserves PCCC hose/nozzle specifiers (lăng A, lăng B, vòi A, vòi B, 1 lăng A, 2 lăng B)
      * - Expands domain acronyms & synonyms (CBCS <-> cán bộ, chiến sĩ; SCBA <-> mặt nạ phòng độc...)
-     * - Filters pure grammatical stop-words & extracts compound Vietnamese bigrams
      */
     analyzeQuery(rawQuery) {
       const qSearch = this.normSearch(rawQuery);
@@ -145,7 +146,8 @@
         return {
           rawQuery: '', qSearch: '', explicitDoc: null, explicitArticle: null,
           explicitClause: null, explicitPoint: null, explicitAnnex: null,
-          explicitForm: null, explicitLesson: null, conceptGroups: [],
+          explicitForm: null, explicitLesson: null, explicitRole: null,
+          formationScope: null, intentType: null, conceptGroups: [],
           bonusPhrases: [], highlightTerms: []
         };
       }
@@ -173,19 +175,137 @@
       const mLesson = qSearch.match(/\bbai\s+(\d{1,2})\b/);
       const explicitLesson = mLesson ? parseInt(mLesson[1], 10) : null;
 
-      // Strip explicit legal citation wrappers from topic text so remaining topic concepts score purely
+      // Detect formation scope (CC vs CNCH vs general formation)
+      const hasCnchCue = /\b(cnch|cuu nan|cuu ho|cat thuy luc|banh tach|tui nang|dem cuu nguoi|cau day nghieng|cmc|cang cuu|sat lo|tai nan giao thong|tngt|duoi sau|tren cao)\b/.test(qSearch);
+      const hasCcCue = /\b(chua chay|lang a|lang b|lang gia|ru lo|rulo|voi cuon|voi gap|ong hut|phun bot|foam|ezecto|bom dong|tiep nuoc|hut khoi|len cao|xe thang|gio thang|mui lang|hong cho)\b/.test(qSearch);
+      const hasFormationWord = /\bdoi hinh\b/.test(qSearch);
+      let formationScope = null;
+      if (hasCnchCue && !hasCcCue) formationScope = 'cnch';
+      else if (hasCcCue && !hasCnchCue) formationScope = 'cc';
+      else if (hasFormationWord) formationScope = 'any';
+
+      // Detect tactical role (Chiến sĩ số 1..6 / 1A / 2A, Tổ trưởng, Tiểu đội trưởng, Lái xe, Trinh sát viên)
+      let explicitRole = null;
+      let roleStripRe = null;
+      const mExplicitSoldier = qSearch.match(/\b(?:chien\s*s[iy]|cs|nguoi|vi\s*tri)\s*(?:so\s*)?([1-6][ab]?)\b/);
+      if (mExplicitSoldier) {
+        const num = mExplicitSoldier[1].toLowerCase();
+        explicitRole = {
+          type: 'soldier',
+          num,
+          label: `Chiến sĩ số ${num.toUpperCase()}`,
+          shortLabel: `Số ${num.toUpperCase()}`,
+          variants: [`chien si so ${num}`, `chien sy so ${num}`, `so ${num}`]
+        };
+        roleStripRe = new RegExp(`\\b(?:chien\\s*s[iy]|cs|nguoi|vi\\s*tri)\\s*(?:so\\s*)?${num}\\b`, 'i');
+      } else {
+        // Natural shorthand "số 1", "số 2", "số 1A"... excluding non-role numbers (nút số 8, mẫu số 1, bể số 2, thông tư số 36...)
+        const nonRolePrev = new Set([
+          'nut', 'buoc', 'thong', 'tu', 'mau', 'cong', 'van', 'nghi', 'dinh', 'he', 'ap', 'suat',
+          'be', 'tang', 'xe', 'bai', 'muc', 'khoan', 'dieu', 'phu', 'luc', 'phuong', 'an', 'cach',
+          'noi', 'bang', 'hinh', 'do', 'loai', 'cap', 'nhom', 'cuon', 'binh', 'may', 'bom', 'lang',
+          'voi', 'dau', 'bo', 'tram', 'diem', 'phut', 'giay', 'gio', 'chua', 'chay'
+        ]);
+        const wordsArr = qSearch.split(/\s+/);
+        for (let wi = 0; wi < wordsArr.length - 1; wi++) {
+          if (wordsArr[wi] === 'so' && /^[1-6][ab]?$/.test(wordsArr[wi + 1])) {
+            const prevW = wi > 0 ? wordsArr[wi - 1] : '';
+            const prev2W = wi > 1 ? wordsArr[wi - 2] : '';
+            if (nonRolePrev.has(prevW) || (prev2W === 'cach' && prevW === 'noi') || (prev2W === 'phuong' && prevW === 'an') || (prev2W === 'to' && prevW === 'chua')) {
+              continue;
+            }
+            const num = wordsArr[wi + 1].toLowerCase();
+            explicitRole = {
+              type: 'soldier',
+              num,
+              label: `Chiến sĩ số ${num.toUpperCase()}`,
+              shortLabel: `Số ${num.toUpperCase()}`,
+              variants: [`chien si so ${num}`, `chien sy so ${num}`, `so ${num}`]
+            };
+            roleStripRe = new RegExp(`\\bso\\s+${num}\\b`, 'i');
+            break;
+          }
+        }
+      }
+
+      if (!explicitRole && (hasFormationWord || hasCcCue || hasCnchCue || /\b(nhiem vu|cong viec|lam gi|dong tac)\b/.test(qSearch))) {
+        if (/\b(to truong|tieu doi truong)\b/.test(qSearch)) {
+          explicitRole = {
+            type: 'commander',
+            num: null,
+            label: 'Tổ trưởng / Tiểu đội trưởng',
+            shortLabel: 'Tổ trưởng',
+            variants: ['to truong', 'tieu doi truong', 'chi huy']
+          };
+          roleStripRe = /\b(to truong|tieu doi truong)\b/i;
+        } else if (/\blai xe(?:\s+(?:thang|chua chay))?\b/.test(qSearch)) {
+          const subKind = /\blai xe thang\b/.test(qSearch) ? 'thang' : (/\blai xe chua chay\b/.test(qSearch) ? 'cc' : null);
+          explicitRole = {
+            type: 'driver',
+            num: subKind,
+            label: subKind === 'thang' ? 'Lái xe thang' : (subKind === 'cc' ? 'Lái xe chữa cháy' : 'Lái xe'),
+            shortLabel: 'Lái xe',
+            variants: ['lai xe', 'chien si lai xe', 'lai xe thang', 'lai xe chua chay']
+          };
+          roleStripRe = /\b(?:chien\s*s[iy]\s*)?lai xe(?:\s+(?:thang|chua chay))?\b/i;
+        } else if (/\btrinh sat vien\b/.test(qSearch)) {
+          explicitRole = {
+            type: 'scout',
+            num: null,
+            label: 'Trinh sát viên',
+            shortLabel: 'Trinh sát',
+            variants: ['trinh sat vien', 'trinh sat']
+          };
+          roleStripRe = /\btrinh sat vien\b/i;
+        }
+      }
+
+      let intentType = null;
+      if (explicitRole) intentType = 'role';
+      else if (/\bkhau lenh\b/.test(qSearch)) intentType = 'command';
+      else if (/\b(yeu cau an toan|an toan|chu y|luu y)\b/.test(qSearch)) intentType = 'safety';
+      else if (/\b(thong so|ky thuat|cong suat|ap suat|luu luong)\b/.test(qSearch)) intentType = 'spec';
+
+      // Strip explicit legal citation wrappers & detected role phrases so remaining topic concepts nail the EXACT formation/document!
       let topicText = qSearch
         .replace(/\b(tt\s*3[67]|thong tu\s*(so\s*)?3[67](\s*2025(\s*tt\s*bca)?)?)\b/g, ' ')
         .replace(/\b(cv\s*1974|cong van\s*(so\s*)?1974(\s*c07\s*p5)?)\b/g, ' ')
         .replace(/\bdieu\s+\d{1,2}\b/g, ' ')
         .replace(/\b(?:muc|khoan)\s+\d{1,2}\b/g, ' ')
-        .replace(/\bdiem\s+[a-z]\b/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+        .replace(/\bdiem\s+[a-z]\b/g, ' ');
+
+      if (explicitRole && roleStripRe) {
+        topicText = topicText
+          .replace(roleStripRe, ' ')
+          .replace(/\b(nhiem vu|cong viec|dam nhiem|thuc hien|lam gi|cua|trong|nao|bat ky|tim|xem|hoi)\b/g, ' ');
+      }
+      topicText = topicText.replace(/\s+/g, ' ').trim();
 
       const conceptGroups = [];
       const seenGroups = new Set();
+      const bonusPhrases = [];
       let padded = ' ' + topicText + ' ';
+
+      // 0. Preserve PCCC nozzle/hose letter specifiers (1 lăng A, 2 lăng B, lăng A, lăng B, vòi A, vòi B) as high-precision concept groups!
+      const pcccSpecPatterns = [
+        ['1 lang a', ['1 lang a', 'mot lang a']],
+        ['2 lang a', ['2 lang a', 'hai lang a']],
+        ['1 lang b', ['1 lang b', 'mot lang b']],
+        ['2 lang b', ['2 lang b', 'hai lang b']],
+        ['lang a', ['lang a']],
+        ['lang b', ['lang b']],
+        ['voi a', ['voi a']],
+        ['voi b', ['voi b']],
+        ['2 mui lang', ['2 mui lang', 'hai mui lang']],
+        ['4 mui lang', ['4 mui lang', 'bon mui lang']]
+      ];
+      pcccSpecPatterns.forEach(([key, variants]) => {
+        if (padded.includes(' ' + key + ' ')) {
+          conceptGroups.push({ variants, weight: 2.6, isSynonym: true });
+          bonusPhrases.push(key);
+          padded = padded.replace(new RegExp(' ' + key + ' ', 'g'), ' ');
+        }
+      });
 
       // 1. Expand PCCC/CAND synonyms & acronyms (longest variant first)
       this.SYNONYM_GROUPS.forEach((grp, gIdx) => {
@@ -212,9 +332,7 @@
       const coreWords = remWords.filter(w => (w.length >= 2 || /^\d+$/.test(w)) && !this.STOP_WORDS.has(w));
       const finalWords = coreWords.length ? coreWords : remWords.filter(w => w.length >= 2);
 
-      const bonusPhrases = [];
       for (let i = 0; i < finalWords.length - 1; i++) {
-        // Only pair words that were actually adjacent in the original topicText
         const bg = finalWords[i] + ' ' + finalWords[i + 1];
         if ((' ' + topicText + ' ').includes(' ' + bg + ' ')) {
           bonusPhrases.push(bg);
@@ -233,8 +351,9 @@
         }
       });
 
-      // 3. Collect highlight terms (bonus phrases + synonym variants + core words, longest first)
+      // 3. Collect highlight terms (role variants + bonus phrases + synonym variants + core words, longest first)
       const hlSet = new Set();
+      if (explicitRole) explicitRole.variants.forEach(v => hlSet.add(v));
       bonusPhrases.forEach(p => hlSet.add(p));
       conceptGroups.forEach(g => g.variants.forEach(v => { if (v.length >= 2) hlSet.add(v); }));
       if (explicitArticle) hlSet.add('dieu ' + explicitArticle);
@@ -250,6 +369,9 @@
         explicitAnnex,
         explicitForm,
         explicitLesson,
+        explicitRole,
+        formationScope,
+        intentType,
         conceptGroups,
         bonusPhrases,
         highlightTerms
@@ -548,7 +670,96 @@
     },
 
     /**
-     * Clause-level paragraph relevance scorer (supports synonyms, compound phrases, and explicit Khoản/Mục citations)
+     * Check if a paragraph starts a tactical formation role assignment
+     */
+    isRoleHeaderParagraph(pRaw) {
+      if (!pRaw) return false;
+      return /^\s*[\-\+•\*]?\s*(?:0?\d\s+)?(?:tổ\s*trưởng|tiểu\s*đội\s*trưởng|chiến\s*s[ĩỹ]\s*(?:số\s*)?\d+[a-z]?|chiến\s*s[ĩỹ]\s*lái\s*xe|lái\s*xe(?:\s+(?:thang|chữa\s*cháy))?|trinh\s*sát\s*viên|chỉ\s*huy)\s*(?:\([^\)]+\))?\s*:/i.test(pRaw);
+    },
+
+    /**
+     * Check if a paragraph defines the duty of the requested tactical role (e.g. "Chiến sĩ số 1:", "02 chiến sĩ số 1 (cầm lăng):", "Lái xe:")
+     */
+    matchesExplicitRole(pRaw, explicitRole) {
+      if (!pRaw || !explicitRole || !this.isRoleHeaderParagraph(pRaw)) return false;
+      const headRaw = pRaw.split(':', 1)[0];
+      const head = Utils.normSearch(headRaw);
+      if (explicitRole.type === 'soldier') {
+        const reExact = new RegExp(`\\bchien\\s*s[iy]\\s*(?:so\\s*)?${explicitRole.num}\\b`, 'i');
+        return reExact.test(head);
+      }
+      if (explicitRole.type === 'commander') {
+        return /\b(to truong|tieu doi truong|chi huy)\b/.test(head);
+      }
+      if (explicitRole.type === 'driver') {
+        if (explicitRole.num === 'thang') return /\blai xe thang\b/.test(head);
+        if (explicitRole.num === 'cc') return /\blai xe chua chay\b/.test(head) || /\blai xe\b/.test(head);
+        return /\blai xe\b/.test(head);
+      }
+      if (explicitRole.type === 'scout') {
+        return /\btrinh sat\b/.test(head);
+      }
+      return false;
+    },
+
+    /**
+     * Extract COMPLETE role duty block (including multi-paragraph continuations + formation Khẩu lệnh!)
+     */
+    extractRoleDuty(entry, explicitRole) {
+      const paras = entry.paragraphs || [];
+      if (!paras.length || !explicitRole) return null;
+
+      let matchIdx = -1;
+      for (let i = 0; i < paras.length; i++) {
+        if (this.matchesExplicitRole(paras[i], explicitRole)) {
+          matchIdx = i;
+          break;
+        }
+      }
+      // Fallback: if user searched "số 1" on ladder formation that has "Chiến sĩ số 1A", accept 1A if no exact 1
+      if (matchIdx === -1 && explicitRole.type === 'soldier' && /^[1-6]$/.test(explicitRole.num)) {
+        for (let i = 0; i < paras.length; i++) {
+          if (this.isRoleHeaderParagraph(paras[i])) {
+            const head = Utils.normSearch(paras[i].split(':', 1)[0]);
+            if (new RegExp(`\\bchien\\s*s[iy]\\s*(?:so\\s*)?${explicitRole.num}[ab]\\b`, 'i').test(head)) {
+              matchIdx = i;
+              break;
+            }
+          }
+        }
+      }
+      if (matchIdx === -1) return null;
+
+      const roleLine = paras[matchIdx].trim();
+      const colonPos = roleLine.indexOf(':');
+      const roleTitle = roleLine.slice(0, colonPos).replace(/^[\-\+•\*\s]+/, '').trim();
+      const firstBody = roleLine.slice(colonPos + 1).trim();
+      const dutyLines = firstBody ? [firstBody] : [];
+
+      // Collect continuation paragraphs belonging to this same soldier/officer until next role or major heading
+      for (let k = matchIdx + 1; k < Math.min(paras.length, matchIdx + 6); k++) {
+        const nt = (paras[k] || '').trim();
+        if (!nt) continue;
+        if (this.isRoleHeaderParagraph(nt)) break;
+        if (/^(?:\d+\.|[IVX]+\.|[a-zđ]\)|Tổ\s+(?:chữa\s*cháy|xe)|Chú\s*ý|Lưu\s*ý|Yêu\s*cầu|Kết\s*thúc|Thu\s*hồi|Sơ\s*đồ|Hình\s*\d|Khẩu\s*lệnh)/i.test(nt)) break;
+        dutyLines.push(nt);
+      }
+
+      // Look upward (up to 16 paragraphs) for Khẩu lệnh of this formation
+      let commandLine = '';
+      for (let up = matchIdx - 1; up >= Math.max(0, matchIdx - 16); up--) {
+        const ut = (paras[up] || '').trim();
+        if (/^(?:[\-\+•\*\s]*(?:\d+(?:\.\d+)?\.\s*)?khẩu\s*lệnh\s*:)/i.test(ut) || /khẩu\s*lệnh\s*:\s*[“"]/i.test(ut)) {
+          commandLine = ut.replace(/^[\-\+•\*\s]+/, '');
+          break;
+        }
+      }
+
+      return { roleTitle, dutyLines, commandLine, paraIdx: matchIdx };
+    },
+
+    /**
+     * Clause-level paragraph relevance scorer (supports synonyms, compound phrases, tactical roles & explicit citations)
      */
     scoreParagraph(pRaw, pSearch, analysis) {
       if (!pRaw || !pSearch) return { score: 0, matchedGroups: 0, isClauseHeading: false, isExplicitClause: false };
@@ -747,16 +958,39 @@
           score += 24;
         }
 
-        // 3. Clause & paragraph-level scoring (finds exact "4. Trách nhiệm của cán bộ, chiến sĩ..." inside Điều 7 TT37!)
+        // 3. Clause & paragraph-level scoring + Tactical Role Duty matching!
         let bestParaIdx = -1;
         let bestParaScore = 0;
         let hasExplicitClauseMatch = false;
+        let matchedRole = null;
+
+        if (analysis.explicitRole) {
+          // Formation category scope boosts
+          if (analysis.formationScope === 'cc' && entry.catId === 'cat_4') score += 48;
+          else if (analysis.formationScope === 'cnch' && entry.catId === 'cat_5') score += 48;
+          else if (entry.catId === 'cat_4' || entry.catId === 'cat_5') score += 32;
+
+          matchedRole = this.extractRoleDuty(entry, analysis.explicitRole);
+          if (matchedRole) {
+            score += 95;
+            explicitHit = true;
+            bestParaIdx = matchedRole.paraIdx;
+            bestParaScore = 95;
+            // Strongly prefer leaf formations over parent containers that wrap multiple sub-formations (e.g. dh_cc_06_1 over dh_cc_06)
+            if (entry.hasSubs) score -= 55;
+            else score += 18;
+          } else {
+            // If user specifically asked for a role (e.g. "số 1 đội hình..."), penalize docs that don't define that role
+            score *= 0.25;
+          }
+        }
+
         if ((matchedDocGroups > 0 || explicitHit) && entry.parasSearch && entry.parasSearch.length) {
           for (let pIdx = 0; pIdx < entry.parasSearch.length; pIdx++) {
             const pr = this.scoreParagraph(entry.paragraphs[pIdx], entry.parasSearch[pIdx], analysis);
             if (pr.score > bestParaScore) {
               bestParaScore = pr.score;
-              bestParaIdx = pIdx;
+              if (!matchedRole) bestParaIdx = pIdx;
               hasExplicitClauseMatch = pr.isExplicitClause;
             }
           }
@@ -765,23 +999,27 @@
             bestParaScore = Math.max(0, bestParaScore - 140);
           }
           // Clause-richness tie-breaker: major substantive clauses (e.g. Điều 7 Khoản 4 with a..đ + 90s/180s) win ties cleanly
-          if (bestParaIdx >= 0 && bestParaScore >= 60) {
+          if (bestParaIdx >= 0 && bestParaScore >= 60 && !matchedRole) {
             bestParaScore += Math.min(this.countClauseChildren(entry.paragraphs, bestParaIdx), 8) * 1.5;
           }
-          score += bestParaScore;
+          if (!matchedRole) score += bestParaScore;
         }
 
         // 4. Special tactical intent boosts
         if ((analysis.qSearch.includes('11 dong tac') || analysis.qSearch.includes('the luc 11')) && idStr.includes('tl_16')) score += 28;
         if ((analysis.qSearch.includes('cong thuc') || analysis.qSearch.includes('boi duong')) && idStr.includes('tt37_d35')) score += 25;
+        if (analysis.intentType === 'command' && (entry.catId === 'cat_4' || entry.catId === 'cat_5')) score += 14;
+        if (analysis.intentType === 'spec' && entry.catId === 'cat_8') score += 14;
 
-        // Strongly prefer leaf documents (actual Điều / Bài / Phương tiện) over parent folder wrappers
+        // Strongly prefer leaf documents (actual Điều / Bài / Phương tiện / Đội hình) over parent folder wrappers
         if (entry.subId) score += 6;
         else if (entry.hasSubs) score -= 12;
 
         if (score > 0 && (matchedDocGroups > 0 || explicitHit)) {
-          const clauseLabel = bestParaIdx >= 0 ? this.findOwningClauseLabel(entry.paragraphs, bestParaIdx, entry.catId) : '';
-          scored.push({ entry, score, bestParaIdx, bestParaScore, clauseLabel });
+          const clauseLabel = matchedRole
+            ? matchedRole.roleTitle
+            : (bestParaIdx >= 0 ? this.findOwningClauseLabel(entry.paragraphs, bestParaIdx, entry.catId) : '');
+          scored.push({ entry, score, bestParaIdx, bestParaScore, clauseLabel, matchedRole });
         }
       });
 
@@ -801,6 +1039,7 @@
             _bestParaIdx: s.bestParaIdx,
             _bestParaScore: s.bestParaScore,
             _matchedClauseLabel: s.clauseLabel,
+            _matchedRole: s.matchedRole || null,
             _analysis: analysis
           });
           if (results.length >= maxResults) break;
@@ -1233,12 +1472,14 @@
             html.push(`
               <div class="tree-group-container ${isGroupOpen ? 'open' : ''}">
                 <button class="tree-group-header-btn" title="${Utils.escapeHtml(grpName)}">
-                  <span style="display:flex;align-items:center;gap:4px;overflow:hidden;min-width:0;">
-                    <i class="fa-solid fa-chevron-right group-arrow"></i>
+                  <span style="display:flex;align-items:center;gap:5px;overflow:hidden;min-width:0;">
                     <i class="fa-solid fa-folder" style="color:var(--accent-amber);flex-shrink:0;"></i>
                     <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${Utils.escapeHtml(grpName)}</span>
                   </span>
-                  <span class="cat-badge-count">${groupItems.length}</span>
+                  <span style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+                    <span class="cat-badge-count">${groupItems.length}</span>
+                    <i class="fa-solid fa-chevron-right group-arrow"></i>
+                  </span>
                 </button>
                 <div class="tree-group-content">
             `);
@@ -1253,12 +1494,11 @@
             html.push(`
               <div class="tree-item-wrapper">
                 <button class="tree-item-btn ${isItemActive ? 'active' : ''} ${hasSubItems ? 'has-nested' : ''} ${isSubOpen ? 'open' : ''}" data-cat-id="${cat.id}" data-item-id="${item.id}" title="${Utils.escapeHtml(item.title)}">
-                  <span style="display:flex;align-items:center;gap:4px;overflow:hidden;flex:1;min-width:0;">
-                    ${hasSubItems ? '<i class="fa-solid fa-chevron-right item-twisty"></i>' : '<span style="width:11px;display:inline-block;flex-shrink:0;"></span>'}
+                  <span style="display:flex;align-items:center;gap:5px;overflow:hidden;flex:1;min-width:0;">
                     <i class="${isBookmarked ? 'fa-solid fa-star' : (hasSubItems ? (isSubOpen ? 'fa-solid fa-folder-open' : 'fa-solid fa-folder') : 'fa-regular fa-file-lines')} item-icon" style="${isBookmarked ? 'color:#fbbf24;' : ''}"></i>
                     <span class="item-title-text">${Utils.escapeHtml(item.title)}</span>
                   </span>
-                  ${hasSubItems ? `<span class="item-subcount">${item.subItems.length}</span>` : ''}
+                  ${hasSubItems ? `<span style="display:flex;align-items:center;gap:4px;flex-shrink:0;"><span class="item-subcount">${item.subItems.length}</span><i class="fa-solid fa-chevron-right item-twisty"></i></span>` : ''}
                 </button>
             `);
 
@@ -2103,9 +2343,21 @@
      * - When a child point matches, walks upward to include its parent Khoản heading for full context.
      */
     extractRelevantBlocks(match, analysis) {
+      // 1. Tactical Role Duty Mode: if user asked for a specific role (e.g. "số 1 đội hình 1 lăng A phát triển lăng B"),
+      //    return Khẩu lệnh + COMPLETE role duty block (+ continuation lines) cleanly!
+      if (analysis.explicitRole) {
+        const roleInfo = match._matchedRole || Store.extractRoleDuty(match, analysis.explicitRole);
+        if (roleInfo) {
+          const outParas = [];
+          if (roleInfo.commandLine) outParas.push(roleInfo.commandLine);
+          outParas.push(`${roleInfo.roleTitle}: ${roleInfo.dutyLines.join(' ')}`);
+          return { paragraphs: outParas, clauseLabel: roleInfo.roleTitle, roleInfo };
+        }
+      }
+
       const paras = match.paragraphs || [];
       const parasSearch = match.parasSearch || paras.map(p => Utils.normSearch(p));
-      if (!paras.length) return { paragraphs: match.summary ? [match.summary] : [], clauseLabel: '' };
+      if (!paras.length) return { paragraphs: match.summary ? [match.summary] : [], clauseLabel: '', roleInfo: null };
 
       const scored = [];
       for (let idx = 0; idx < paras.length; idx++) {
@@ -2193,13 +2445,14 @@
 
       const ordered = Array.from(chosenIdxSet).sort((a, b) => a - b).map(i => paras[i]);
       if (!ordered.length && match.summary) ordered.push(match.summary);
-      return { paragraphs: ordered, clauseLabel: primaryClauseLabel };
+      return { paragraphs: ordered, clauseLabel: primaryClauseLabel, roleInfo: null };
     },
 
     executeSynthesis(query) {
       const D = this.DOM;
       const analysis = Utils.analyzeQuery(query);
-      const topMatches = Store.queryIndex(query, 6);
+      const maxPull = analysis.explicitRole ? 8 : 6;
+      const topMatches = Store.queryIndex(query, maxPull);
       this.currentTopicName = query;
       if (D.topicTitle) D.topicTitle.textContent = `Kết quả tra cứu: "${query}"`;
 
@@ -2208,7 +2461,7 @@
           D.answerBody.innerHTML = `
             <div class="ai-key-box">
               <strong><i class="fa-solid fa-circle-info"></i> Không tìm thấy tài liệu trùng khớp trực tiếp cho "${Utils.escapeHtml(query)}"</strong>
-              <p style="margin-top:6px;">Thử rút gọn từ khóa chính hoặc viết tắt nghiệp vụ (ví dụ: <em>Trách nhiệm của CBCS</em>, <em>Mục 4 Điều 7 Thông tư 37</em>, <em>Thông tư 36</em>, <em>lăng A</em>, <em>băng bó</em>, <em>Lukas</em>, <em>nhà cao tầng</em>...).</p>
+              <p style="margin-top:6px;">Thử rút gọn từ khóa hoặc hỏi theo vị trí/điều khoản (ví dụ: <em>Số 1 đội hình 1 lăng A phát triển lăng B</em>, <em>Lái xe đội hình truyền tiếp nước</em>, <em>Trách nhiệm của CBCS</em>, <em>Mục 4 Điều 7 Thông tư 37</em>...).</p>
             </div>`;
         }
         if (D.sourcesGrid) D.sourcesGrid.innerHTML = '';
@@ -2218,24 +2471,59 @@
         return;
       }
 
-      // Extract complete clause blocks per matched document (preserving exact source + Khoản/Mục + real print page!)
+      // Extract complete clause / tactical-role blocks per matched document
       const docExtracts = topMatches.map((m) => {
         const ex = this.extractRelevantBlocks(m, analysis);
-        return { match: m, paragraphs: ex.paragraphs, clauseLabel: ex.clauseLabel };
+        return { match: m, paragraphs: ex.paragraphs, clauseLabel: ex.clauseLabel, roleInfo: ex.roleInfo || null };
       });
+
+      const roleExtracts = analysis.explicitRole ? docExtracts.filter(ex => ex.roleInfo) : [];
 
       // Collect procedural steps from matched entries
       const allSteps = [];
-      topMatches.slice(0, 3).forEach(m => {
-        (m.steps || []).forEach(st => {
-          if (st.stepTitle || st.stepContent) {
-            allSteps.push({ source: m.title, page: m.pageRange, title: st.stepTitle, content: Utils.stripHtml(st.stepContent) });
-          }
+      if (!roleExtracts.length) {
+        topMatches.slice(0, 3).forEach(m => {
+          (m.steps || []).forEach(st => {
+            if (st.stepTitle || st.stepContent) {
+              allSteps.push({ source: m.title, page: m.pageRange, title: st.stepTitle, content: Utils.stripHtml(st.stepContent) });
+            }
+          });
         });
-      });
+      }
 
-      // Build rich synthesis HTML
+      // Build rich synthesis HTML (with Tactical Role Spotlight when querying a role in a formation!)
+      let roleSpotlightHtml = '';
+      if (roleExtracts.length) {
+        roleSpotlightHtml = `
+          <div class="ai-role-spotlight">
+            <div class="ai-role-spotlight-header">
+              <i class="fa-solid fa-user-shield"></i>
+              <span>NHIỆM VỤ VỊ TRÍ: ${Utils.escapeHtml(analysis.explicitRole.label.toUpperCase())} (${roleExtracts.length} ĐỘI HÌNH PHÙ HỢP)</span>
+            </div>
+            ${roleExtracts.map((ex, idx) => {
+              const m = ex.match;
+              const ri = ex.roleInfo;
+              const parentPrefix = m.parentTitle && !m.title.toLowerCase().includes(m.parentTitle.toLowerCase().slice(0, 12))
+                ? `${m.parentTitle} — ` : '';
+              return `
+                <div class="ai-role-card" data-ai-cat="${m.catId}" data-ai-item="${m.itemId}" data-ai-sub="${m.subId || ''}" title="Nhấn để mở trọn bộ đội hình và sơ đồ triển khai">
+                  <div class="ai-role-card-top">
+                    <span class="ai-role-badge"><i class="fa-solid fa-helmet-safety"></i> ${Utils.escapeHtml(ri.roleTitle)}</span>
+                    <span class="ai-source-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(m.sourceFile)} • ${Utils.escapeHtml(m.pageRange || 'Toàn văn')}</span>
+                  </div>
+                  <div class="ai-role-formation">[${idx + 1}] ${Utils.escapeHtml(parentPrefix + m.title)}</div>
+                  ${ri.commandLine ? `<div class="ai-role-cmd"><i class="fa-solid fa-bullhorn"></i> ${Utils.escapeHtml(ri.commandLine)}</div>` : ''}
+                  <div class="ai-role-body">
+                    ${ri.dutyLines.map(ln => `<p>${Utils.highlightText(ln, analysis)}</p>`).join('')}
+                  </div>
+                  <div class="ai-role-open-hint"><i class="fa-solid fa-diagram-project"></i> Nhấn để mở toàn bộ đội hình &amp; sơ đồ triển khai</div>
+                </div>`;
+            }).join('')}
+          </div>`;
+      }
+
       let html = `
+        ${roleSpotlightHtml}
         <div class="ai-citation-box">
           <div class="ai-citation-box-header">
             <i class="fa-solid fa-file-circle-check"></i> CĂN CỨ TÀI LIỆU GỐC &amp; VỊ TRÍ SỐ TRANG CHÍNH XÁC (${topMatches.length} nguồn phù hợp)
@@ -2259,17 +2547,19 @@
           </div>
         </div>
 
-        <h4><i class="fa-solid fa-align-left"></i> Toàn bộ nội dung liên quan trích xuất từ tài liệu gốc:</h4>
-        ${docExtracts.map((ex, idx) => `
-          <div class="ai-doc-extract-card">
-            <div class="ai-doc-extract-head">
-              <span class="ai-doc-extract-title">[${idx + 1}] ${Utils.escapeHtml(ex.match.title)}${ex.clauseLabel ? ` <em style="color:var(--cand-gold);font-style:normal;">(${Utils.escapeHtml(ex.clauseLabel)})</em>` : ''}</span>
-              <span class="ai-source-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(ex.match.sourceFile)} • ${Utils.escapeHtml(ex.match.pageRange || 'Toàn văn')}</span>
-            </div>
-            <ul>
-              ${ex.paragraphs.map(p => `<li>${Utils.highlightText(p, analysis)}</li>`).join('')}
-            </ul>
-          </div>`).join('')}
+        ${roleExtracts.length ? '' : `
+          <h4><i class="fa-solid fa-align-left"></i> Toàn bộ nội dung liên quan trích xuất từ tài liệu gốc:</h4>
+          ${docExtracts.map((ex, idx) => `
+            <div class="ai-doc-extract-card">
+              <div class="ai-doc-extract-head">
+                <span class="ai-doc-extract-title">[${idx + 1}] ${Utils.escapeHtml(ex.match.title)}${ex.clauseLabel ? ` <em style="color:var(--cand-gold);font-style:normal;">(${Utils.escapeHtml(ex.clauseLabel)})</em>` : ''}</span>
+                <span class="ai-source-page-badge"><i class="fa-solid fa-bookmark"></i> ${Utils.escapeHtml(ex.match.sourceFile)} • ${Utils.escapeHtml(ex.match.pageRange || 'Toàn văn')}</span>
+              </div>
+              <ul>
+                ${ex.paragraphs.map(p => `<li>${Utils.highlightText(p, analysis)}</li>`).join('')}
+              </ul>
+            </div>`).join('')}
+        `}
       `;
 
       if (allSteps.length) {
@@ -2555,7 +2845,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=17').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=18').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
