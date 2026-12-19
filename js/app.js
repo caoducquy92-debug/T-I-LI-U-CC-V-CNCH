@@ -2954,26 +2954,17 @@
       const winW = window.innerWidth || p.sw;
       const winH = window.innerHeight || root.clientHeight || p.sh;
       const isPortrait = winH >= winW;
-      const physH = isPortrait ? p.sh : p.sw;
       const vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : 0;
-      const isKeyboardOpen = vvH > 0 && winH > 0 && vvH < (winH - 120);
+      const activeTag = document.activeElement && document.activeElement.tagName;
+      const hasFocusedInput = activeTag === 'INPUT' || activeTag === 'TEXTAREA';
+      const isKeyboardOpen = Boolean(hasFocusedInput && vvH > 0 && winH > 0 && vvH < (winH - 140));
 
-      // True full edge-to-edge height: fixes iOS Standalone PWA ~1cm (34px) bottom black void on iPhone Pro models!
-      let appH = winH;
-      if (isKeyboardOpen) {
-        appH = vvH;
-      } else if (p.isIOS && p.isStandalone) {
-        appH = Math.max(winH, root.clientHeight || 0, physH);
-      } else if (vvH > 0) {
-        appH = Math.max(winH, vvH);
-      }
-
-      // Exact top clearance for Dynamic Island / Notch (only in portrait for iOS Standalone, or real CSS safe-area)
+      // Exact top clearance for Dynamic Island / Notch (portrait iOS Standalone or real CSS safe-area)
       const safeTop = (p.isIOS && p.isStandalone)
         ? Math.max(insets.top, isPortrait ? p.fallbackTop : 0)
         : insets.top;
 
-      // Compact bottom home-indicator clearance (14-16px instead of bloated 34-38px -> zero 1cm dark bar!)
+      // Compact bottom home-indicator clearance (max 16px instead of bloated 34-38px -> zero 1cm dark bar!)
       const rawBottom = insets.bottom > 0 ? insets.bottom : ((p.isIOS && p.isStandalone && p.hasHomeIndicator) ? 34 : 0);
       const safeBottomCompact = rawBottom > 0 ? Math.min(rawBottom, 16) : 0;
 
@@ -2982,7 +2973,6 @@
         ? (safeTop + 6)
         : (safeTop > 0 ? safeTop + 8 : 18);
 
-      root.style.setProperty('--app-height', `${appH}px`);
       root.style.setProperty('--safe-top', `${safeTop}px`);
       root.style.setProperty('--safe-bottom', `${rawBottom}px`);
       root.style.setProperty('--safe-bottom-compact', `${safeBottomCompact}px`);
@@ -3063,7 +3053,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=21').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=22').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng Offline';
