@@ -362,6 +362,7 @@
       return {
         rawQuery,
         qSearch,
+        topicText,
         explicitDoc,
         explicitArticle,
         explicitClause,
@@ -745,10 +746,11 @@
         dutyLines.push(nt);
       }
 
-      // Look upward (up to 16 paragraphs) for Khẩu lệnh of this formation
+      // Look upward (up to 16 paragraphs) for Khẩu lệnh of this formation (skipping other role duty lines!)
       let commandLine = '';
       for (let up = matchIdx - 1; up >= Math.max(0, matchIdx - 16); up--) {
         const ut = (paras[up] || '').trim();
+        if (this.isRoleHeaderParagraph(ut)) continue;
         if (/^(?:[\-\+•\*\s]*(?:\d+(?:\.\d+)?\.\s*)?khẩu\s*lệnh\s*:)/i.test(ut) || /khẩu\s*lệnh\s*:\s*[“"]/i.test(ut)) {
           commandLine = ut.replace(/^[\-\+•\*\s]+/, '');
           break;
@@ -916,18 +918,22 @@
         }
 
         // 2. Document-level phrase & concept group coverage (with full synonym expansion!)
+        const ownTitle = entry.ownTitleSearch || entry.titleSearch;
+        if (analysis.topicText && analysis.topicText.length >= 6 && ownTitle.includes(' ' + analysis.topicText + ' ')) {
+          score += 58;
+        }
         if (entry.titleSearch.includes(' ' + analysis.qSearch + ' ')) score += 42;
         else if (entry.summarySearch.includes(' ' + analysis.qSearch + ' ')) score += 20;
         else if (entry.bodySearch.includes(' ' + analysis.qSearch + ' ')) score += 16;
 
         analysis.bonusPhrases.forEach((bp) => {
-          if (entry.titleSearch.includes(' ' + bp + ' ')) score += 22;
+          if (ownTitle.includes(' ' + bp + ' ')) score += 26;
+          else if (entry.titleSearch.includes(' ' + bp + ' ')) score += 18;
           else if (entry.bodySearch.includes(' ' + bp + ' ')) score += 10;
         });
 
         let matchedDocGroups = 0;
         let matchedOwnTitleGroups = 0;
-        const ownTitle = entry.ownTitleSearch || entry.titleSearch;
         for (let i = 0; i < groups.length; i++) {
           const grp = groups[i];
           let gScore = 0;
@@ -1245,6 +1251,7 @@
     openLightbox(src, caption, galleryList = null, startIndex = 0) {
       const D = this.DOM;
       if (!D.lightboxModal || !D.lightboxImg) return;
+      window.scrollTo(0, 0);
       this.gallery = (galleryList && galleryList.length) ? galleryList : [{ src, caption }];
       this.galleryIdx = Math.max(0, Math.min(startIndex, this.gallery.length - 1));
       this.renderLightboxSlide();
@@ -2232,8 +2239,13 @@
         D.queryInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault();
+            D.queryInput.blur();
             this.runSynthesis();
           }
+        });
+        // Prevent iOS Safari/PWA from leaving fixed modal shifted upward after soft keyboard closes
+        D.queryInput.addEventListener('blur', () => {
+          setTimeout(() => { window.scrollTo(0, 0); }, 60);
         });
       }
 
@@ -2298,6 +2310,7 @@
     openModal(prefill = '') {
       const D = this.DOM;
       if (!D.modal) return;
+      window.scrollTo(0, 0);
       D.modal.classList.add('active');
       if (D.queryInput) {
         if (prefill && prefill.trim()) {
@@ -2306,7 +2319,10 @@
         } else if (!D.queryInput.value.trim()) {
           this.showWelcome();
         }
-        setTimeout(() => D.queryInput.focus(), 80);
+        // Only auto-focus on desktop so mobile keyboard doesn't obscure results right when opening AI modal
+        if (window.innerWidth > 768) {
+          setTimeout(() => D.queryInput.focus(), 80);
+        }
       }
     },
 
@@ -2329,6 +2345,8 @@
     runSynthesis(customQuery = null) {
       const D = this.DOM;
       const q = (customQuery !== null ? customQuery : (D.queryInput ? D.queryInput.value : '')).trim();
+      if (D.queryInput && window.innerWidth <= 768) D.queryInput.blur();
+      window.scrollTo(0, 0);
       if (!q) { this.showWelcome(); return; }
       if (D.welcomeState) D.welcomeState.style.display = 'none';
       if (D.answerCard) D.answerCard.style.display = 'none';
@@ -2837,7 +2855,14 @@
     },
 
     initMobileAndPwa() {
-      // 1. Cleanly migrate off legacy sw.js & register Offline Service Worker V8 (Network-First for data.js!)
+      // 0. Tag iOS Standalone PWA so modals & headers ALWAYS clear Dynamic Island / Notch / Status Bar!
+      const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandaloneInit = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isIOSDevice && isStandaloneInit) {
+        document.body.classList.add('ios-standalone');
+      }
+
+      // 1. Cleanly migrate off legacy sw.js & register Offline Service Worker V19 (Network-First for data.js!)
       if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
         navigator.serviceWorker.getRegistrations().then((regs) => {
           const cleanups = regs
@@ -2845,7 +2870,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=18').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=19').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
