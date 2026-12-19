@@ -8,15 +8,15 @@
  * - Images (assets/images/*.webp, *.svg, *.gif): Cache-First with strict HTTP 200 + image/* validation
  *   -> Never poisons cache with 404 HTML pages or fallback placeholders.
  */
-const APP_CACHE = 'pccc-cnch-core-v15';
-const MEDIA_CACHE = 'pccc-cnch-media-v15';
+const APP_CACHE = 'pccc-cnch-core-v16';
+const MEDIA_CACHE = 'pccc-cnch-media-v16';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './css/style.css?v=27',
-  './js/app.js?v=27',
-  './js/data.js?v=23',
+  './js/app.js?v=28',
+  './js/data.js?v=24',
   './manifest.json?v=27',
   './assets/images/cand_logo.svg?v=23',
   './assets/images/pccc_placeholder.svg',

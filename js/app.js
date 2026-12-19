@@ -2555,7 +2555,7 @@
             .map((r) => r.unregister());
           return Promise.all(cleanups);
         }).catch(() => {}).finally(() => {
-          navigator.serviceWorker.register('./service-worker.js?v=15').then((reg) => {
+          navigator.serviceWorker.register('./service-worker.js?v=16').then((reg) => {
             reg.update().catch(() => {});
             const st = document.getElementById('offlineStatusText');
             if (st) st.textContent = 'Sẵn sàng tra cứu Offline 100% không cần mạng!';
